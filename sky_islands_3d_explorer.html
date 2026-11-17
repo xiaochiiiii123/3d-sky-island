@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣六大城市空島導覽</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Inter', sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; display: block; }
+        
+        #hud {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            color: #00ffcc;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 16px;
+            pointer-events: none;
+            box-shadow: 0 0 10px rgba(0,255,204,0.3);
+            border: 1px solid rgba(0,255,204,0.5);
+            z-index: 10;
+        }
+
+        #instructions {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            pointer-events: none;
+            font-size: 14px;
+            line-height: 1.8;
+            border: 1px solid rgba(255,255,255,0.2);
+            z-index: 10;
+        }
+        .key { background: #333; padding: 2px 6px; border-radius: 4px; border: 1px solid #777; color: #ffd700; }
+
+        #toolbar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        .tool-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .tool-btn:hover { background: #2980b9; transform: translateY(-2px); }
+        .tool-btn.active { background: #e67e22; }
+
+        #info-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            text-align: left;
+            display: none;
+            opacity: 0;
+            transition: all 0.3s ease;
+            max-width: 400px;
+            width: 90%;
+            border-top: 5px solid #3498db;
+            backdrop-filter: blur(10px);
+            z-index: 20;
+        }
+        #info-panel.show {
+            display: block;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        #info-panel h2 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 28px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        #info-story {
+            font-size: 15px;
+            color: #444;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        #info-list-title {
+            font-weight: bold;
+            color: #2980b9;
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+        #info-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0 0 20px 0;
+        }
+        #info-list li {
+            background: #f8f9fa;
+            margin-bottom: 5px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border-left: 3px solid #3498db;
+            font-size: 14px;
+            color: #333;
+        }
+        #close-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            transition: background 0.3s;
+        }
+        #close-btn:hover { background: #c0392b; }
+        
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            box-shadow: 0 0 4px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+    </style>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js"
+        }
+    }
+    </script>
+</head>
+<body>
+    <!-- 左上角操作說明 -->
+    <div id="instructions">
+        <b>🎮 操控說明：</b><br>
+        <span class="key">W</span> / <span class="key">S</span> : 前進 / 後退<br>
+        <span class="key">A</span> / <span class="key">D</span> : 左轉 / 右轉<br>
+        <span class="key">Space</span> : 升空 (Up)<br>
+        <span class="key">Shift</span> : 下降 (Down)<br>
+        <span class="key">F</span> : 🚀 氮氣加速 (Nitro)<br>
+        <span class="key">滑鼠左鍵拖曳</span> : 旋轉視角<br>
+        <span class="key">滑鼠點擊島嶼</span> : 查看城市資訊
+    </div>
+
+    <!-- 右上角數據儀表板 -->
+    <div id="hud">
+        X: <span id="hud-x">0</span><br>
+        Y: <span id="hud-y">0</span><br>
+        Z: <span id="hud-z">0</span><br>
+        Speed: <span id="hud-speed">0</span>
+    </div>
+
+    <!-- 底部載具切換 -->
+    <div id="toolbar">
+        <button class="tool-btn active" id="btn-plane">駕駛飛機</button>
+        <button class="tool-btn" id="btn-car">駕駛飛天車</button>
+    </div>
+
+    <!-- 點擊跳出的導覽面板 -->
+    <div id="info-panel">
+        <h2 id="info-title">城市名稱</h2>
+        <div id="info-story">城市故事介紹...</div>
+        <div id="info-list-title">📍 著名特色與地標：</div>
+        <ul id="info-list"></ul>
+        <button id="close-btn">關閉並繼續飛行</button>
+    </div>
+
+    <!-- 畫面中心準心 -->
+    <div id="crosshair"></div>
+    <!-- 3D 渲染容器 -->
+    <div id="canvas-container"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // 1. 基本場景設置
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+        scene.fog = new THREE.FogExp2(0x87CEEB, 0.002);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // 2. 光影設置 (寫實風格)
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+        hemiLight.position.set(0, 200, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+        dirLight.position.set(100, 200, 50);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 0.5;
+        dirLight.shadow.camera.left = -300;
+        dirLight.shadow.camera.right = 300;
+        dirLight.shadow.camera.top = 300;
+        dirLight.shadow.camera.bottom = -300;
+        dirLight.shadow.camera.far = 1000;
+        scene.add(dirLight);
+
+        // 3. 城市與島嶼資料庫
+        const cities = [
+            { name: "台北 (Taipei)", x: 0, z: -150, radius: 45, story: "台灣的首都，一座節奏快速且充滿活力的國際都會。從繁華的信義商圈到歷史悠久的大稻埕，完美融合了現代與傳統。", list: ["台北 101", "故宮博物院", "士林夜市", "陽明山國家公園"] },
+            { name: "台中 (Taichung)", x: 180, z: -50, radius: 40, story: "氣候宜人的文化城，也是揚名國際「珍珠奶茶」的發源地。擁有寬廣的綠園道與充滿創意的藝術聚落。", list: ["東海路思義教堂", "國家歌劇院", "逢甲夜市", "高美濕地"] },
+            { name: "高雄 (Kaohsiung)", x: 120, z: 160, radius: 42, story: "熱情洋溢的南台灣港都。近年來成功從重工業城市轉型，蛻變成充滿藝文氣息與美麗水岸風光的觀光都會。", list: ["85大樓", "駁二藝術特區", "愛河水岸", "旗津風景區"] },
+            { name: "台南 (Tainan)", x: -100, z: 180, radius: 38, story: "台灣的歷史古都，擁有全台最豐富的古蹟與廟宇。更是享譽國際的「美食之都」。", list: ["傳統孔廟/古蹟", "安平古堡", "赤崁樓", "台南溫體牛肉湯"] },
+            { name: "新竹 (Hsinchu)", x: -200, z: 20, radius: 35, story: "著名的「風城」，同時也是台灣的「矽谷」。這裡不僅有最尖端的半導體科技產業，也保留了歷史悠久的城隍廟。", list: ["竹科發光晶片塔", "新竹科學園區", "新竹城隍廟", "新竹市立動物園"] },
+            { name: "花蓮 (Hualien)", x: -80, z: -250, radius: 50, story: "擁有令人屏息的自然奇觀，東臨浩瀚太平洋，西倚高聳的中央山脈，是遠離塵囂的絕佳去處。", list: ["太魯閣群山", "七星潭風景區", "清水斷崖", "東大門夜市"] }
+        ];
+
+        const islands = [];
+        const collidableMeshes = [];
+
+        // 生成專屬地標模型
+        function createLandmark(cityName) {
+            const group = new THREE.Group();
+            if (cityName.includes('台北')) {
+                // 台北 101 (8層竹節造型)
+                const mat = new THREE.MeshStandardMaterial({color: 0x8fbc8f, metalness: 0.8, roughness: 0.2});
+                const base = new THREE.Mesh(new THREE.BoxGeometry(6, 5, 6), mat);
+                base.position.y = 2.5;
+                group.add(base);
+                for(let i=0; i<8; i++) {
+                    const tier = new THREE.Mesh(new THREE.CylinderGeometry(3, 2.5, 3.5, 4), mat);
+                    tier.rotation.y = Math.PI / 4;
+                    tier.position.y = 5 + i * 3.5 + 1.75;
+                    group.add(tier);
+                }
+                const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 8, 8), mat);
+                spire.position.y = 5 + 8 * 3.5 + 4;
+                group.add(spire);
+            } else if (cityName.includes('台中')) {
+                // 台中路思義教堂 (交叉帳篷造型)
+                const mat = new THREE.MeshStandardMaterial({color: 0xdeb887, metalness: 0.3, roughness: 0.7});
+                const wall1 = new THREE.Mesh(new THREE.BoxGeometry(2, 20, 10), mat);
+                wall1.rotation.z = Math.PI / 8;
+                wall1.position.set(-3, 9, 0);
+                const wall2 = new THREE.Mesh(new THREE.BoxGeometry(2, 20, 10), mat);
+                wall2.rotation.z = -Math.PI / 8;
+                wall2.position.set(3, 9, 0);
+                group.add(wall1, wall2);
+            } else if (cityName.includes('高雄')) {
+                // 高雄 85大樓 (雙腿與主塔)
+                const mat = new THREE.MeshStandardMaterial({color: 0x708090, metalness: 0.7, roughness: 0.3});
+                const leg1 = new THREE.Mesh(new THREE.BoxGeometry(4, 15, 6), mat);
+                leg1.position.set(-5, 7.5, 0);
+                const leg2 = new THREE.Mesh(new THREE.BoxGeometry(4, 15, 6), mat);
+                leg2.position.set(5, 7.5, 0);
+                const bridge = new THREE.Mesh(new THREE.BoxGeometry(14, 4, 6), mat);
+                bridge.position.set(0, 17, 0);
+                const tower = new THREE.Mesh(new THREE.BoxGeometry(6, 20, 6), mat);
+                tower.position.set(0, 29, 0);
+                group.add(leg1, leg2, bridge, tower);
+            } else if (cityName.includes('台南')) {
+                // 台南傳統孔廟
+                const baseMat = new THREE.MeshStandardMaterial({color: 0x808080});
+                const pillarMat = new THREE.MeshStandardMaterial({color: 0xb22222});
+                const roofMat = new THREE.MeshStandardMaterial({color: 0xd2691e, roughness: 0.8});
+                
+                const base = new THREE.Mesh(new THREE.BoxGeometry(14, 2, 14), baseMat);
+                base.position.y = 1;
+                group.add(base);
+                
+                const positions = [[-5,-5], [5,-5], [-5,5], [5,5]];
+                positions.forEach(pos => {
+                    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 8), pillarMat);
+                    pillar.position.set(pos[0], 6, pos[1]);
+                    group.add(pillar);
+                });
+                
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(12, 6, 4), roofMat);
+                roof.rotation.y = Math.PI / 4;
+                roof.position.y = 13;
+                group.add(roof);
+            } else if (cityName.includes('新竹')) {
+                // 新竹科技發光晶片塔
+                const coreMat = new THREE.MeshStandardMaterial({color: 0x00ff7f, emissive: 0x00ff7f, emissiveIntensity: 0.5});
+                const shellMat = new THREE.MeshStandardMaterial({color: 0x333333, metalness: 0.9, roughness: 0.1});
+                const core = new THREE.Mesh(new THREE.BoxGeometry(6, 25, 6), coreMat);
+                core.position.y = 12.5;
+                group.add(core);
+                for(let i=0; i<4; i++) {
+                    const ring = new THREE.Mesh(new THREE.BoxGeometry(10, 2, 10), shellMat);
+                    ring.position.y = 5 + i * 5;
+                    group.add(ring);
+                }
+            } else if (cityName.includes('花蓮')) {
+                // 花蓮太魯閣群山
+                const mat = new THREE.MeshStandardMaterial({color: 0x2e8b57, roughness: 0.9});
+                const m1 = new THREE.Mesh(new THREE.ConeGeometry(8, 30, 8), mat);
+                m1.position.set(0, 15, 0);
+                const m2 = new THREE.Mesh(new THREE.ConeGeometry(6, 22, 8), mat);
+                m2.position.set(-6, 11, -5);
+                const m3 = new THREE.Mesh(new THREE.ConeGeometry(7, 26, 8), mat);
+                m3.position.set(6, 13, 3);
+                group.add(m1, m2, m3);
+            }
+            // 開啟地標的陰影
+            group.traverse(child => { if(child.isMesh) { child.castShadow = true; child.receiveShadow = true; }});
+            return group;
+        }
+
+        // 構建島嶼與城市
+        cities.forEach((city, index) => {
+            const islandGroup = new THREE.Group();
+            islandGroup.userData = { index: index };
+            islandGroup.position.set(city.x, 0, city.z);
+
+            // 島嶼岩石底部
+            const baseGeom = new THREE.ConeGeometry(city.radius, 40, 32);
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+            const base = new THREE.Mesh(baseGeom, baseMat);
+            base.rotation.x = Math.PI;
+            base.position.y = -20;
+            base.castShadow = true;
+            base.receiveShadow = true;
+            islandGroup.add(base);
+            collidableMeshes.push(base); // 加入精確碰撞陣列
+
+            // 島嶼草地表層
+            const topGeom = new THREE.CylinderGeometry(city.radius, city.radius, 2, 32);
+            const topMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.8 });
+            const top = new THREE.Mesh(topGeom, topMat);
+            top.position.y = 1;
+            top.castShadow = true;
+            top.receiveShadow = true;
+            islandGroup.add(top);
+            collidableMeshes.push(top); // 加入精確碰撞陣列
+
+            // 放置專屬地標
+            const landmark = createLandmark(city.name);
+            islandGroup.add(landmark);
+            // 將地標內的每一個小網格也加入碰撞
+            landmark.traverse(child => { 
+                if(child.isMesh) collidableMeshes.push(child); 
+            });
+
+            // 隨機生成周圍的大樓
+            for (let i = 0; i < 15; i++) {
+                const bx = (Math.random() - 0.5) * city.radius * 1.2;
+                const bz = (Math.random() - 0.5) * city.radius * 1.2;
+                if (Math.abs(bx) < 10 && Math.abs(bz) < 10) continue; // 避開中心地標
+                const bw = 2 + Math.random() * 4;
+                const bh = 5 + Math.random() * 15;
+                const bd = 2 + Math.random() * 4;
+                const bGeom = new THREE.BoxGeometry(bw, bh, bd);
+                const bMat = new THREE.MeshStandardMaterial({ 
+                    color: Math.random() > 0.5 ? 0x888888 : 0xadd8e6,
+                    metalness: 0.6, roughness: 0.2 
+                });
+                const b = new THREE.Mesh(bGeom, bMat);
+                b.position.set(bx, 1 + bh / 2, bz);
+                b.castShadow = true;
+                b.receiveShadow = true;
+                islandGroup.add(b);
+                collidableMeshes.push(b); // 大樓加入精確碰撞陣列
+            }
+
+            scene.add(islandGroup);
+            islands.push(islandGroup);
+
+            // 強制更新矩陣以確保後續的 BoundingBox 計算正確
+            islandGroup.updateMatrixWorld(true);
+        });
+
+        // 4. 點綴環境雲朵
+        const cloudGeo = new THREE.SphereGeometry(5, 16, 16);
+        const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+        for(let i=0; i<30; i++) {
+            const cloud = new THREE.Mesh(cloudGeo, cloudMat);
+            cloud.position.set((Math.random()-0.5)*500, Math.random()*100 - 20, (Math.random()-0.5)*500);
+            cloud.scale.set(1 + Math.random()*2, 0.5, 1 + Math.random()*2);
+            cloud.castShadow = true;
+            scene.add(cloud);
+        }
+
+        // 5. 交通工具設置
+        const vehicleGroup = new THREE.Group();
+        vehicleGroup.position.set(0, 50, 0);
+        scene.add(vehicleGroup);
+
+        let propeller; // 存放螺旋槳物件，用來在迴圈中旋轉
+
+        // 飛機模型 (精緻化建模)
+        const plane = new THREE.Group();
+        
+        // 機身 (圓柱體)
+        const fuselageGeo = new THREE.CylinderGeometry(1.2, 1.2, 8, 16);
+        fuselageGeo.rotateX(Math.PI / 2);
+        const planeMat = new THREE.MeshStandardMaterial({ color: 0xff4500, metalness: 0.6, roughness: 0.3 });
+        const fuselage = new THREE.Mesh(fuselageGeo, planeMat);
+        plane.add(fuselage);
+        
+        // 駕駛艙 (深色玻璃)
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.9, roughness: 0.1, transparent: true, opacity: 0.8 });
+        const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1, 2.5), glassMat);
+        cockpit.position.set(0, 1, -1);
+        plane.add(cockpit);
+        
+        // 主機翼
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(12, 0.2, 2.5), planeMat);
+        wing.position.set(0, 0, -0.5);
+        plane.add(wing);
+        
+        // 水平尾翼與垂直尾翼
+        const hTail = new THREE.Mesh(new THREE.BoxGeometry(4, 0.2, 1.5), planeMat);
+        hTail.position.set(0, 0, 3.5);
+        plane.add(hTail);
+        const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2, 1.5), planeMat);
+        vTail.position.set(0, 1, 3.5);
+        plane.add(vTail);
+        
+        // 前方旋轉螺旋槳
+        propeller = new THREE.Group();
+        const propHub = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.6, 8), planeMat);
+        propHub.rotateX(Math.PI / 2);
+        const propBlade1 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 0.2), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+        const propBlade2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 4, 0.2), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+        propeller.add(propHub, propBlade1, propBlade2);
+        propeller.position.set(0, 0, -4);
+        plane.add(propeller);
+        
+        plane.traverse(child => { if(child.isMesh) child.castShadow = true; });
+        vehicleGroup.add(plane);
+
+        // 飛天車模型 (精緻化建模)
+        const car = new THREE.Group();
+        const carMat = new THREE.MeshStandardMaterial({ color: 0x34495e, metalness: 0.8, roughness: 0.2 });
+        
+        // 流線型車身
+        const carBody = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1, 6), carMat);
+        car.add(carBody);
+        
+        // 座艙罩
+        const carCanopy = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.8, 3.5), glassMat);
+        carCanopy.position.set(0, 0.9, -0.5);
+        car.add(carCanopy);
+        
+        // 後方擾流尾翼
+        const spoiler = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.1, 1), carMat);
+        spoiler.position.set(0, 1.2, 2.5);
+        const spoilerPillar1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 0.2), carMat);
+        spoilerPillar1.position.set(-1.2, 0.8, 2.5);
+        const spoilerPillar2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 0.2), carMat);
+        spoilerPillar2.position.set(1.2, 0.8, 2.5);
+        car.add(spoiler, spoilerPillar1, spoilerPillar2);
+        
+        // 底部四個發光懸浮推進盤
+        const padMat = new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x00ffff, emissiveIntensity: 0.8 });
+        const padPositions = [[-1.8, -0.5, -2], [1.8, -0.5, -2], [-1.8, -0.5, 2], [1.8, -0.5, 2]];
+        padPositions.forEach(pos => {
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.2, 16), padMat);
+            pad.position.set(pos[0], pos[1], pos[2]);
+            car.add(pad);
+        });
+
+        car.traverse(child => { if(child.isMesh) child.castShadow = true; });
+        car.visible = false;
+        vehicleGroup.add(car);
+
+        // 氮氣加速藍色火光特效
+        const nitroLight = new THREE.PointLight(0x00ffff, 0, 10);
+        nitroLight.position.set(0, 0, 3);
+        vehicleGroup.add(nitroLight);
+
+        // UI 按鈕：切換交通工具
+        document.getElementById('btn-plane').addEventListener('click', (e) => {
+            plane.visible = true;
+            car.visible = false;
+            e.target.classList.add('active');
+            document.getElementById('btn-car').classList.remove('active');
+        });
+        document.getElementById('btn-car').addEventListener('click', (e) => {
+            plane.visible = false;
+            car.visible = true;
+            e.target.classList.add('active');
+            document.getElementById('btn-plane').classList.remove('active');
+        });
+
+        // 6. 操控與物理參數
+        const keys = {};
+        window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+        window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+        let speed = 0;
+        let yaw = 0; // 左右轉向
+        let pitch = 0; // 上下俯仰 (用於相機)
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+
+        // 滑鼠拖曳控制相機視角
+        window.addEventListener('mousedown', () => isDragging = true);
+        window.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const deltaX = e.offsetX - previousMousePosition.x;
+                const deltaY = e.offsetY - previousMousePosition.y;
+                yaw -= deltaX * 0.005;
+                pitch -= deltaY * 0.005;
+                // 限制上下看角度
+                pitch = Math.max(-Math.PI/3, Math.min(Math.PI/3, pitch));
+            }
+            previousMousePosition = { x: e.offsetX, y: e.offsetY };
+        });
+
+        // 7. Raycaster 點擊島嶼互動
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        const infoPanel = document.getElementById('info-panel');
+
+        window.addEventListener('click', (event) => {
+            // 如果點到按鈕或是正在拖曳視角，則不觸發點擊
+            if(event.target.tagName === 'BUTTON' || isDragging) return;
+            
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+
+            let intersects = [];
+            // 掃描所有島嶼群組
+            islands.forEach(island => {
+                const hit = raycaster.intersectObjects(island.children, true);
+                if (hit.length > 0) intersects.push({ island: island, distance: hit[0].distance });
+            });
+
+            if (intersects.length > 0) {
+                // 找出距離最近的島嶼
+                intersects.sort((a, b) => a.distance - b.distance);
+                const clickedIslandIndex = intersects[0].island.userData.index;
+                const cityData = cities[clickedIslandIndex];
+                
+                // 填入資料並顯示面板
+                document.getElementById('info-title').innerText = cityData.name;
+                document.getElementById('info-story').innerText = cityData.story;
+                
+                const ul = document.getElementById('info-list');
+                ul.innerHTML = '';
+                cityData.list.forEach(item => {
+                    const li = document.createElement('li');
+                    li.innerText = item;
+                    ul.appendChild(li);
+                });
+                infoPanel.classList.add('show');
+            }
+        });
+        document.getElementById('close-btn').addEventListener('click', () => infoPanel.classList.remove('show'));
+
+        // 8. 核心動畫迴圈
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+
+            // 讓飛機的螺旋槳持續旋轉
+            if (propeller && plane.visible) {
+                propeller.rotation.z += 15 * delta;
+            }
+
+            // 處理氮氣加速邏輯
+            const isNitro = keys['f'];
+            nitroLight.intensity = isNitro ? 2 : 0; // 開啟藍色火光
+            const maxSpeed = isNitro ? 120 : 60;
+            
+            const targetSpeed = keys['w'] ? maxSpeed : (keys['s'] ? -20 : 0);
+            speed += (targetSpeed - speed) * delta * 2; // 平滑加速
+
+            // 鍵盤左右轉向
+            if (keys['a']) yaw += delta * 1.5;
+            if (keys['d']) yaw -= delta * 1.5;
+            
+            // 記錄移動前的位置 (用於碰撞回退)
+            const oldPos = vehicleGroup.position.clone();
+
+            vehicleGroup.rotation.y = yaw;
+            vehicleGroup.translateZ(-speed * delta);
+
+            // 垂直升降
+            if (keys[' ']) vehicleGroup.position.y += 40 * delta;
+            if (keys['shift']) vehicleGroup.position.y -= 40 * delta;
+
+            // 處理物理碰撞
+            vehicleGroup.updateMatrixWorld(true);
+            const vehicleBox = new THREE.Box3().setFromObject(vehicleGroup);
+            let hit = false;
+            for (let mesh of collidableMeshes) {
+                // 即時為每個獨立實體生成碰撞盒並檢測
+                const box = new THREE.Box3().setFromObject(mesh);
+                if (vehicleBox.intersectsBox(box)) {
+                    hit = true;
+                    break; // 撞到了，跳出迴圈
+                }
+            }
+            // 如果發生碰撞，退回上一個影格的位置並將速度歸零
+            if (hit) {
+                vehicleGroup.position.copy(oldPos);
+                speed = 0;
+            }
+
+            // 相機平滑跟隨
+            const camOffset = new THREE.Vector3(0, 15, 40);
+            camOffset.applyAxisAngle(new THREE.Vector3(1, 0, 0), pitch);
+            camOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+            camera.position.copy(vehicleGroup.position).add(camOffset);
+            camera.lookAt(vehicleGroup.position);
+
+            // 更新畫面上的 HUD 數據
+            document.getElementById('hud-x').innerText = vehicleGroup.position.x.toFixed(1);
+            document.getElementById('hud-y').innerText = vehicleGroup.position.y.toFixed(1);
+            document.getElementById('hud-z').innerText = vehicleGroup.position.z.toFixed(1);
+            document.getElementById('hud-speed').innerText = Math.abs(speed).toFixed(1);
+
+            renderer.render(scene, camera);
+        }
+        
+        // 啟動迴圈
+        animate();
+
+        // 處理視窗大小縮放
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
