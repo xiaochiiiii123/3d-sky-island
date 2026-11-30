@@ -3,656 +3,1695 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>台灣六大城市空島導覽</title>
+    <title>台灣六大城市 3D 寫實空島探索</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
-        body { margin: 0; overflow: hidden; font-family: 'Inter', sans-serif; }
-        #canvas-container { width: 100vw; height: 100vh; display: block; }
-        
-        #hud {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            background: rgba(0, 0, 0, 0.6);
-            color: #00ffcc;
-            padding: 15px;
-            border-radius: 10px;
-            font-family: monospace;
-            font-size: 16px;
-            pointer-events: none;
-            box-shadow: 0 0 10px rgba(0,255,204,0.3);
-            border: 1px solid rgba(0,255,204,0.5);
-            z-index: 10;
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #0b192c;
+            user-select: none;
         }
-
-        #instructions {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(0, 0, 0, 0.6);
-            color: white;
-            padding: 15px;
-            border-radius: 10px;
-            pointer-events: none;
-            font-size: 14px;
-            line-height: 1.8;
-            border: 1px solid rgba(255,255,255,0.2);
-            z-index: 10;
-        }
-        .key { background: #333; padding: 2px 6px; border-radius: 4px; border: 1px solid #777; color: #ffd700; }
-
-        #toolbar {
-            position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 15px;
-            background: rgba(255, 255, 255, 0.9);
-            padding: 10px 20px;
-            border-radius: 30px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
-            z-index: 10;
-        }
-        .tool-btn {
-            background: #3498db;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: bold;
-            transition: all 0.3s ease;
-        }
-        .tool-btn:hover { background: #2980b9; transform: translateY(-2px); }
-        .tool-btn.active { background: #e67e22; }
-
-        #info-panel {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) scale(0.9);
-            background: rgba(255, 255, 255, 0.95);
-            padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-            text-align: left;
-            display: none;
-            opacity: 0;
-            transition: all 0.3s ease;
-            max-width: 400px;
-            width: 90%;
-            border-top: 5px solid #3498db;
-            backdrop-filter: blur(10px);
-            z-index: 20;
-        }
-        #info-panel.show {
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
             display: block;
-            opacity: 1;
-            transform: translate(-50%, -50%) scale(1);
         }
-        #info-panel h2 {
-            margin: 0 0 10px 0;
-            color: #2c3e50;
-            font-size: 28px;
-            border-bottom: 2px solid #eee;
-            padding-bottom: 10px;
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.74);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
         }
-        #info-story {
-            font-size: 15px;
-            color: #444;
-            line-height: 1.6;
-            margin-bottom: 15px;
+        .glass-light {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
         }
-        #info-list-title {
-            font-weight: bold;
-            color: #2980b9;
-            margin-bottom: 5px;
-            font-size: 16px;
-        }
-        #info-list {
-            list-style-type: none;
-            padding: 0;
-            margin: 0 0 20px 0;
-        }
-        #info-list li {
-            background: #f8f9fa;
-            margin-bottom: 5px;
-            padding: 8px 12px;
+        .key-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fde047;
+            padding: 1px 6px;
             border-radius: 6px;
-            border-left: 3px solid #3498db;
-            font-size: 14px;
-            color: #333;
-        }
-        #close-btn {
-            background: #e74c3c;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 25px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: bold;
-            width: 100%;
-            transition: background 0.3s;
-        }
-        #close-btn:hover { background: #c0392b; }
-        
-        #crosshair {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 6px;
-            height: 6px;
-            background: rgba(255,255,255,0.8);
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            pointer-events: none;
-            box-shadow: 0 0 4px rgba(0,0,0,0.5);
-            z-index: 10;
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 11px;
         }
     </style>
     <script type="importmap">
     {
         "imports": {
-            "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js"
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
         }
     }
     </script>
 </head>
 <body>
-    <!-- 左上角操作說明 -->
-    <div id="instructions">
-        <b>🎮 操控說明：</b><br>
-        <span class="key">W</span> / <span class="key">S</span> : 前進 / 後退<br>
-        <span class="key">A</span> / <span class="key">D</span> : 左轉 / 右轉<br>
-        <span class="key">Space</span> : 升空 (Up)<br>
-        <span class="key">Shift</span> : 下降 (Down)<br>
-        <span class="key">F</span> : 🚀 氮氣加速 (Nitro)<br>
-        <span class="key">滑鼠左鍵拖曳</span> : 旋轉視角<br>
-        <span class="key">滑鼠點擊島嶼</span> : 查看城市資訊
+    <!-- 左上角操作說明與載具切換 -->
+    <div class="fixed top-4 left-4 z-10 flex flex-col gap-2.5 max-w-[270px] sm:max-w-[295px]">
+        <div class="glass-panel text-white p-3.5 rounded-2xl text-xs leading-relaxed">
+            <div class="flex items-center justify-between mb-2 border-b border-white/15 pb-1.5">
+                <span class="font-bold text-sky-300 text-sm">🎮 飛行與探索指南</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">微縮寫實版</span>
+            </div>
+            <div class="space-y-1 text-slate-200">
+                <div><span class="key-badge">W</span> / <span class="key-badge">S</span> ：前進 / 後退</div>
+                <div><span class="key-badge">A</span> / <span class="key-badge">D</span> ：左轉 / 右轉</div>
+                <div><span class="key-badge">Space</span> / <span class="key-badge">Shift</span> ：升空 / 下降</div>
+                <div><span class="key-badge">F</span> ：🚀 氮氣噴射加速</div>
+                <div><span class="key-badge">左鍵拖曳</span> / <span class="key-badge">滾輪</span> ：旋轉與縮放視角</div>
+                <div class="text-sky-300 font-medium pt-1">💡 點擊任一空島或地標查看地理導覽</div>
+            </div>
+        </div>
+
+        <!-- 載具切換按鈕區 -->
+        <div class="glass-panel p-1.5 rounded-2xl flex gap-1.5">
+            <button id="btn-plane" class="flex-1 py-2 px-2.5 rounded-xl font-bold text-xs transition-all bg-sky-500 text-white shadow-lg shadow-sky-500/30 cursor-pointer">
+                ✈️ 偵察螺旋槳飛機
+            </button>
+            <button id="btn-car" class="flex-1 py-2 px-2.5 rounded-xl font-bold text-xs transition-all bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer">
+                🚗 科幻懸浮飛天車
+            </button>
+        </div>
     </div>
 
-    <!-- 右上角數據儀表板 -->
-    <div id="hud">
-        X: <span id="hud-x">0</span><br>
-        Y: <span id="hud-y">0</span><br>
-        Z: <span id="hud-z">0</span><br>
-        Speed: <span id="hud-speed">0</span>
+    <!-- 右上角即時飛行 HUD 與快速導覽傳送 -->
+    <div class="fixed top-4 right-4 z-10 flex flex-col gap-2.5 items-end">
+        <div class="glass-panel text-slate-100 p-3.5 rounded-2xl font-mono text-xs min-w-[172px] pointer-events-none">
+            <div class="text-sky-300 font-bold mb-1.5 text-[11px] tracking-wider uppercase border-b border-white/15 pb-1">Flight Telemetry</div>
+            <div class="space-y-1">
+                <div class="flex justify-between"><span class="text-slate-400">載具:</span> <span id="hud-vehicle" class="text-sky-300 font-bold">偵察螺旋槳飛機</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">X 座標:</span> <span id="hud-x" class="text-emerald-300 font-bold">0.0</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Y 高度:</span> <span id="hud-y" class="text-emerald-300 font-bold">24.0</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Z 座標:</span> <span id="hud-z" class="text-emerald-300 font-bold">28.0</span></div>
+                <div class="flex justify-between pt-1 border-t border-white/10">
+                    <span class="text-slate-400">空速:</span>
+                    <span><span id="hud-speed" class="text-amber-300 font-bold">0</span> <span class="text-[10px] text-slate-400">km/h</span></span>
+                </div>
+                <div class="flex justify-between items-center pt-0.5">
+                    <span class="text-slate-400">氮氣:</span>
+                    <span id="hud-nitro" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300">待命 (F)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 六大城市快速飛抵膠囊按鈕 -->
+        <div class="glass-panel p-2.5 rounded-2xl max-w-[215px]">
+            <div class="text-[11px] font-bold text-sky-300 mb-1.5 px-1">🧭 快速飛抵空島</div>
+            <div id="quick-nav-list" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
     </div>
 
-    <!-- 底部載具切換 -->
-    <div id="toolbar">
-        <button class="tool-btn active" id="btn-plane">駕駛飛機</button>
-        <button class="tool-btn" id="btn-car">駕駛飛天車</button>
+    <!-- 畫面中央微準心 -->
+    <div class="fixed top-1/2 left-1/2 w-1.5 h-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/85 shadow-[0_0_8px_rgba(0,0,0,0.65)] pointer-events-none z-10"></div>
+
+    <!-- 城市導覽毛玻璃彈出面板 -->
+    <div id="info-panel" class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4 transition-opacity duration-300">
+        <div class="glass-light rounded-3xl max-w-md w-full p-6 sm:p-7 text-slate-800 transform transition-all duration-300 scale-95 opacity-0 border-t-8 border-sky-500" id="info-card">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                <h2 id="info-title" class="text-2xl font-bold text-slate-900">城市名稱</h2>
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-sky-100 text-sky-700">地理與地標導覽</span>
+            </div>
+            <div class="mb-4">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">地理與地形特徵</div>
+                <p id="info-story" class="text-slate-700 text-sm leading-relaxed">
+                    城市地形描述...
+                </p>
+            </div>
+            <div class="mb-6">
+                <div class="font-bold text-sky-700 text-sm mb-2 flex items-center gap-1.5">
+                    <span>📍</span> <span>知名地標（對應地形）：</span>
+                </div>
+                <ul id="info-list" class="space-y-2"></ul>
+            </div>
+            <button id="close-btn" class="w-full py-2.5 px-5 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-sky-600/30 transition-all cursor-pointer">
+                關閉並繼續飛行
+            </button>
+        </div>
     </div>
 
-    <!-- 點擊跳出的導覽面板 -->
-    <div id="info-panel">
-        <h2 id="info-title">城市名稱</h2>
-        <div id="info-story">城市故事介紹...</div>
-        <div id="info-list-title">📍 著名特色與地標：</div>
-        <ul id="info-list"></ul>
-        <button id="close-btn">關閉並繼續飛行</button>
-    </div>
-
-    <!-- 畫面中心準心 -->
-    <div id="crosshair"></div>
-    <!-- 3D 渲染容器 -->
+    <!-- 3D 畫布容器 -->
     <div id="canvas-container"></div>
 
     <script type="module">
         import * as THREE from 'three';
 
-        // 1. 基本場景設置
+        // ==========================================
+        // 1. 初始化渲染器、場景與電影級寫實光影 (PBR + IBL)
+        // ==========================================
+        const container = document.getElementById('canvas-container');
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87CEEB);
-        scene.fog = new THREE.FogExp2(0x87CEEB, 0.002);
+        scene.fog = new THREE.FogExp2(0xcbe2f6, 0.0017);
 
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 1800);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        document.getElementById('canvas-container').appendChild(renderer.domElement);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        container.appendChild(renderer.domElement);
 
-        // 2. 光影設置 (寫實風格)
-        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
-        hemiLight.position.set(0, 200, 0);
+        // 動態生成全景寫實天空環境貼圖 (Equirectangular IBL)
+        function createSkyEnvironment() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0.0, '#163d73');
+            grad.addColorStop(0.28, '#3b82d6');
+            grad.addColorStop(0.47, '#9ec9f5');
+            grad.addColorStop(0.50, '#fff6e5');
+            grad.addColorStop(0.54, '#cbe1f5');
+            grad.addColorStop(1.0, '#5a82a6');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const sunX = canvas.width * 0.65;
+            const sunY = canvas.height * 0.35;
+            const sunGlow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 130);
+            sunGlow.addColorStop(0, 'rgba(255, 252, 240, 1)');
+            sunGlow.addColorStop(0.15, 'rgba(255, 240, 200, 0.85)');
+            sunGlow.addColorStop(0.45, 'rgba(255, 225, 175, 0.25)');
+            sunGlow.addColorStop(1, 'rgba(255, 225, 175, 0)');
+            ctx.fillStyle = sunGlow;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+            for (let i = 0; i < 45; i++) {
+                const cx = Math.random() * canvas.width;
+                const cy = canvas.height * (0.18 + Math.random() * 0.28);
+                const rx = 40 + Math.random() * 110;
+                const ry = 3 + Math.random() * 8;
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const skyTex = new THREE.CanvasTexture(canvas);
+            skyTex.mapping = THREE.EquirectangularReflectionMapping;
+            skyTex.colorSpace = THREE.SRGBColorSpace;
+            scene.background = skyTex;
+
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            pmremGenerator.compileEquirectangularShader();
+            const envRT = pmremGenerator.fromEquirectangular(skyTex);
+            scene.environment = envRT.texture;
+            pmremGenerator.dispose();
+        }
+        createSkyEnvironment();
+
+        const hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x3b4d3b, 0.72);
+        hemiLight.position.set(0, 220, 0);
         scene.add(hemiLight);
 
-        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
-        dirLight.position.set(100, 200, 50);
+        const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.35);
+        dirLight.position.set(140, 210, 120);
         dirLight.castShadow = true;
         dirLight.shadow.mapSize.width = 2048;
         dirLight.shadow.mapSize.height = 2048;
-        dirLight.shadow.camera.near = 0.5;
-        dirLight.shadow.camera.left = -300;
-        dirLight.shadow.camera.right = 300;
-        dirLight.shadow.camera.top = 300;
-        dirLight.shadow.camera.bottom = -300;
-        dirLight.shadow.camera.far = 1000;
+        dirLight.shadow.camera.near = 10;
+        dirLight.shadow.camera.far = 750;
+        const shadowExtent = 210;
+        dirLight.shadow.camera.left = -shadowExtent;
+        dirLight.shadow.camera.right = shadowExtent;
+        dirLight.shadow.camera.top = shadowExtent;
+        dirLight.shadow.camera.bottom = -shadowExtent;
+        dirLight.shadow.bias = -0.0005;
         scene.add(dirLight);
 
-        // 3. 城市與島嶼資料庫
+        // ==========================================
+        // 2. 比例自適應 PBR 寫實貼圖庫（杜絕橫向拉伸條紋）
+        // ==========================================
+        function createBaseCurtainWallCanvases(palette = 'blue') {
+            const size = 256;
+            const cCanvas = document.createElement('canvas');
+            const rCanvas = document.createElement('canvas');
+            const bCanvas = document.createElement('canvas');
+            cCanvas.width = rCanvas.width = bCanvas.width = size;
+            cCanvas.height = rCanvas.height = bCanvas.height = size;
+
+            const cCtx = cCanvas.getContext('2d');
+            const rCtx = rCanvas.getContext('2d');
+            const bCtx = bCanvas.getContext('2d');
+
+            const frameColors = {
+                blue: '#263242',
+                teal101: '#183834',
+                darkTeal85: '#162c30',
+                warmOffice: '#4b453e'
+            };
+            const glassColors = {
+                blue: ['#2c5685', '#3d72ab', '#7cb3e0', '#fef08a'],
+                teal101: ['#1d685e', '#2a8579', '#67c7b8', '#d1fae5'],
+                darkTeal85: ['#1b4d54', '#266870', '#5ca4ad', '#fde68a'],
+                warmOffice: ['#6b6156', '#8a7d6f', '#c7b8a5', '#fef3c7']
+            };
+
+            cCtx.fillStyle = frameColors[palette] || frameColors.blue;
+            cCtx.fillRect(0, 0, size, size);
+            rCtx.fillStyle = '#999999';
+            rCtx.fillRect(0, 0, size, size);
+            bCtx.fillStyle = '#ffffff';
+            bCtx.fillRect(0, 0, size, size);
+
+            const cols = 4;
+            const rows = 4;
+            const cell = size / cols;
+            const padX = 5;
+            const padY = 6;
+            const tones = glassColors[palette] || glassColors.blue;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const x = c * cell + padX;
+                    const y = r * cell + padY;
+                    const w = cell - padX * 2;
+                    const h = cell - padY * 2;
+
+                    const roll = Math.random();
+                    if (roll > 0.86) cCtx.fillStyle = tones[3];
+                    else if (roll > 0.65) cCtx.fillStyle = tones[2];
+                    else if (roll > 0.32) cCtx.fillStyle = tones[1];
+                    else cCtx.fillStyle = tones[0];
+
+                    cCtx.fillRect(x, y, w, h);
+
+                    const sheen = cCtx.createLinearGradient(x, y, x, y + h);
+                    sheen.addColorStop(0, 'rgba(255,255,255,0.25)');
+                    sheen.addColorStop(1, 'rgba(0,0,0,0.2)');
+                    cCtx.fillStyle = sheen;
+                    cCtx.fillRect(x, y, w, h);
+
+                    rCtx.fillStyle = '#181818';
+                    rCtx.fillRect(x, y, w, h);
+
+                    bCtx.fillStyle = '#555555';
+                    bCtx.fillRect(x, y, w, h);
+                }
+            }
+            return { cCanvas, rCanvas, bCanvas };
+        }
+
+        const wallCanvasCache = {
+            blue: createBaseCurtainWallCanvases('blue'),
+            teal101: createBaseCurtainWallCanvases('teal101'),
+            darkTeal85: createBaseCurtainWallCanvases('darkTeal85'),
+            warmOffice: createBaseCurtainWallCanvases('warmOffice')
+        };
+
+        // 依據幾何體實際寬、高、深生成 UV 比例一致的玻璃帷幕材質陣列
+        function createScaledBuildingMaterials(w, h, d, palette = 'blue', metalness = 0.82, roughness = 0.2) {
+            const base = wallCanvasCache[palette] || wallCanvasCache.blue;
+            const unitScale = 0.72; // 每 0.72 單位對應 4 格方正窗戶
+
+            function makeFaceMat(faceW, faceH) {
+                const map = new THREE.CanvasTexture(base.cCanvas);
+                const roughnessMap = new THREE.CanvasTexture(base.rCanvas);
+                const bumpMap = new THREE.CanvasTexture(base.bCanvas);
+                const repX = Math.max(1, Math.round(faceW / unitScale));
+                const repY = Math.max(1, Math.round(faceH / unitScale));
+
+                [map, roughnessMap, bumpMap].forEach(t => {
+                    t.wrapS = THREE.RepeatWrapping;
+                    t.wrapT = THREE.RepeatWrapping;
+                    t.repeat.set(repX, repY);
+                });
+                map.colorSpace = THREE.SRGBColorSpace;
+
+                return new THREE.MeshStandardMaterial({
+                    map,
+                    roughnessMap,
+                    bumpMap,
+                    bumpScale: 0.08,
+                    metalness,
+                    roughness
+                });
+            }
+
+            const sideX = makeFaceMat(d, h);
+            const sideZ = makeFaceMat(w, h);
+            const roofMat = new THREE.MeshStandardMaterial({
+                color: palette === 'teal101' ? 0x1b453f : (palette === 'darkTeal85' ? 0x1b373d : 0x334155),
+                roughness: 0.65,
+                metalness: 0.35
+            });
+
+            // BoxGeometry 材質順序: +X, -X, +Y, -Y, +Z, -Z
+            return [sideX, sideX, roofMat, roofMat, sideZ, sideZ];
+        }
+
+        function createGrassTextures() {
+            const size = 512;
+            const cCanvas = document.createElement('canvas');
+            const bCanvas = document.createElement('canvas');
+            cCanvas.width = bCanvas.width = size;
+            cCanvas.height = bCanvas.height = size;
+            const cCtx = cCanvas.getContext('2d');
+            const bCtx = bCanvas.getContext('2d');
+
+            cCtx.fillStyle = '#3b6e32';
+            cCtx.fillRect(0, 0, size, size);
+            bCtx.fillStyle = '#707070';
+            bCtx.fillRect(0, 0, size, size);
+
+            for (let i = 0; i < 8500; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                const r = 1 + Math.random() * 2.4;
+                const shade = Math.random();
+                if (shade > 0.62) cCtx.fillStyle = '#4e8740';
+                else if (shade > 0.25) cCtx.fillStyle = '#2f5927';
+                else cCtx.fillStyle = '#609648';
+                cCtx.fillRect(x, y, r, r);
+
+                bCtx.fillStyle = shade > 0.5 ? '#a5a5a5' : '#4a4a4a';
+                bCtx.fillRect(x, y, r, r);
+            }
+
+            const map = new THREE.CanvasTexture(cCanvas);
+            const bumpMap = new THREE.CanvasTexture(bCanvas);
+            [map, bumpMap].forEach(t => {
+                t.wrapS = THREE.RepeatWrapping;
+                t.wrapT = THREE.RepeatWrapping;
+                t.repeat.set(3, 3);
+            });
+            map.colorSpace = THREE.SRGBColorSpace;
+            return { map, bumpMap };
+        }
+
+        function createRockStrataTextures() {
+            const size = 512;
+            const cCanvas = document.createElement('canvas');
+            const bCanvas = document.createElement('canvas');
+            cCanvas.width = bCanvas.width = size;
+            cCanvas.height = bCanvas.height = size;
+            const cCtx = cCanvas.getContext('2d');
+            const bCtx = bCanvas.getContext('2d');
+
+            const grad = cCtx.createLinearGradient(0, 0, 0, size);
+            grad.addColorStop(0, '#5a4636');
+            grad.addColorStop(0.35, '#47392e');
+            grad.addColorStop(0.7, '#38312c');
+            grad.addColorStop(1, '#262220');
+            cCtx.fillStyle = grad;
+            cCtx.fillRect(0, 0, size, size);
+
+            bCtx.fillStyle = '#808080';
+            bCtx.fillRect(0, 0, size, size);
+
+            for (let y = 0; y < size; y += 6) {
+                const alpha = 0.08 + Math.random() * 0.16;
+                cCtx.fillStyle = Math.random() > 0.5 ? `rgba(25,20,18,${alpha})` : `rgba(120,98,78,${alpha})`;
+                cCtx.fillRect(0, y, size, 2 + Math.random() * 4);
+
+                bCtx.fillStyle = Math.random() > 0.5 ? '#d0d0d0' : '#303030';
+                bCtx.fillRect(0, y, size, 2 + Math.random() * 3);
+            }
+
+            for (let i = 0; i < 380; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                const w = 2 + Math.random() * 10;
+                const h = 8 + Math.random() * 24;
+                cCtx.fillStyle = 'rgba(20, 16, 14, 0.25)';
+                cCtx.fillRect(x, y, w, h);
+                bCtx.fillStyle = '#222222';
+                bCtx.fillRect(x, y, w, h);
+            }
+
+            const map = new THREE.CanvasTexture(cCanvas);
+            const bumpMap = new THREE.CanvasTexture(bCanvas);
+            [map, bumpMap].forEach(t => {
+                t.wrapS = THREE.RepeatWrapping;
+                t.wrapT = THREE.RepeatWrapping;
+            });
+            map.colorSpace = THREE.SRGBColorSpace;
+            return { map, bumpMap };
+        }
+
+        function createCustomSurfaceTexture(type) {
+            const size = 256;
+            const cCanvas = document.createElement('canvas');
+            const bCanvas = document.createElement('canvas');
+            cCanvas.width = bCanvas.width = size;
+            cCanvas.height = bCanvas.height = size;
+            const cCtx = cCanvas.getContext('2d');
+            const bCtx = bCanvas.getContext('2d');
+
+            if (type === 'mudstone') {
+                cCtx.fillStyle = '#a3a8b0';
+                cCtx.fillRect(0, 0, size, size);
+                bCtx.fillStyle = '#808080';
+                bCtx.fillRect(0, 0, size, size);
+                for (let x = 0; x < size; x += 4) {
+                    const shade = 140 + Math.floor(Math.random() * 65);
+                    cCtx.fillStyle = `rgb(${shade},${shade - 2},${shade - 5})`;
+                    cCtx.fillRect(x, 0, 3, size);
+                    bCtx.fillStyle = shade > 170 ? '#e5e5e5' : '#2a2a2a';
+                    bCtx.fillRect(x, 0, 2, size);
+                }
+            } else if (type === 'marble') {
+                cCtx.fillStyle = '#d1d9e3';
+                cCtx.fillRect(0, 0, size, size);
+                bCtx.fillStyle = '#888888';
+                bCtx.fillRect(0, 0, size, size);
+                for (let i = 0; i < 180; i++) {
+                    const x = Math.random() * size;
+                    const y = Math.random() * size;
+                    cCtx.fillStyle = Math.random() > 0.4 ? 'rgba(255,255,255,0.48)' : 'rgba(71,85,105,0.35)';
+                    cCtx.fillRect(x, y, 2 + Math.random() * 4, 25 + Math.random() * 70);
+                    bCtx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#333333';
+                    bCtx.fillRect(x, y, 2, 40);
+                }
+            } else if (type === 'sand') {
+                cCtx.fillStyle = '#c8b888';
+                cCtx.fillRect(0, 0, size, size);
+                bCtx.fillStyle = '#757575';
+                bCtx.fillRect(0, 0, size, size);
+                for (let i = 0; i < 2500; i++) {
+                    cCtx.fillStyle = Math.random() > 0.5 ? '#dcd0a8' : '#a69666';
+                    cCtx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+                }
+            } else if (type === 'water') {
+                cCtx.fillStyle = '#186a94';
+                cCtx.fillRect(0, 0, size, size);
+                bCtx.fillStyle = '#808080';
+                bCtx.fillRect(0, 0, size, size);
+                for (let i = 0; i < 160; i++) {
+                    const wx = Math.random() * size;
+                    const wy = Math.random() * size;
+                    cCtx.fillStyle = 'rgba(186, 230, 253, 0.24)';
+                    cCtx.fillRect(wx, wy, 14 + Math.random() * 24, 2);
+                    bCtx.fillStyle = '#b8b8b8';
+                    bCtx.fillRect(wx, wy, 18, 2);
+                }
+            }
+
+            const map = new THREE.CanvasTexture(cCanvas);
+            const bumpMap = new THREE.CanvasTexture(bCanvas);
+            [map, bumpMap].forEach(t => {
+                t.wrapS = THREE.RepeatWrapping;
+                t.wrapT = THREE.RepeatWrapping;
+            });
+            map.colorSpace = THREE.SRGBColorSpace;
+            return { map, bumpMap };
+        }
+
+        const grassTex = createGrassTextures();
+        const rockStrataTex = createRockStrataTextures();
+        const mudstoneTex = createCustomSurfaceTexture('mudstone');
+        const marbleTex = createCustomSurfaceTexture('marble');
+        const sandTex = createCustomSurfaceTexture('sand');
+        const waterTex = createCustomSurfaceTexture('water');
+
+        // ==========================================
+        // 3. 台灣六大縣市微縮空島群（半徑 ~24，間距 ~105 單位）
+        // ==========================================
         const cities = [
-            { name: "台北 (Taipei)", x: 0, z: -150, radius: 45, story: "台灣的首都，一座節奏快速且充滿活力的國際都會。從繁華的信義商圈到歷史悠久的大稻埕，完美融合了現代與傳統。", list: ["台北 101", "故宮博物院", "士林夜市", "陽明山國家公園"] },
-            { name: "台中 (Taichung)", x: 180, z: -50, radius: 40, story: "氣候宜人的文化城，也是揚名國際「珍珠奶茶」的發源地。擁有寬廣的綠園道與充滿創意的藝術聚落。", list: ["東海路思義教堂", "國家歌劇院", "逢甲夜市", "高美濕地"] },
-            { name: "高雄 (Kaohsiung)", x: 120, z: 160, radius: 42, story: "熱情洋溢的南台灣港都。近年來成功從重工業城市轉型，蛻變成充滿藝文氣息與美麗水岸風光的觀光都會。", list: ["85大樓", "駁二藝術特區", "愛河水岸", "旗津風景區"] },
-            { name: "台南 (Tainan)", x: -100, z: 180, radius: 38, story: "台灣的歷史古都，擁有全台最豐富的古蹟與廟宇。更是享譽國際的「美食之都」。", list: ["傳統孔廟/古蹟", "安平古堡", "赤崁樓", "台南溫體牛肉湯"] },
-            { name: "新竹 (Hsinchu)", x: -200, z: 20, radius: 35, story: "著名的「風城」，同時也是台灣的「矽谷」。這裡不僅有最尖端的半導體科技產業，也保留了歷史悠久的城隍廟。", list: ["竹科發光晶片塔", "新竹科學園區", "新竹城隍廟", "新竹市立動物園"] },
-            { name: "花蓮 (Hualien)", x: -80, z: -250, radius: 50, story: "擁有令人屏息的自然奇觀，東臨浩瀚太平洋，西倚高聳的中央山脈，是遠離塵囂的絕佳去處。", list: ["太魯閣群山", "七星潭風景區", "清水斷崖", "東大門夜市"] }
+            {
+                id: 'taipei',
+                shortName: '台北',
+                name: "台北市 (Taipei City)",
+                x: 0, z: -92,
+                story: "核心為台北盆地，北倚大屯火山群、東南接南港山系丘陵；淡水河、基隆河與新店溪在盆地內匯流，形成山環水抱的格局。",
+                list: [
+                    "台北101（盆地東側平原）",
+                    "陽明山／七星山（大屯火山群）",
+                    "社子島（基隆河與淡水河交匯沙洲）"
+                ]
+            },
+            {
+                id: 'taichung',
+                shortName: '台中',
+                name: "台中市 (Taichung City)",
+                x: 98, z: -32,
+                story: "市中心位於台中盆地，西隔大肚台地與清水海岸平原相望，東接新社河階群與山麓，大甲溪與大肚溪流貫，具山、屯、海多層次地形。",
+                list: [
+                    "台中國家歌劇院（台中盆地）",
+                    "望高寮（大肚台地制高點）",
+                    "高美濕地（大甲溪出海口海岸濕地）"
+                ]
+            },
+            {
+                id: 'kaohsiung',
+                shortName: '高雄',
+                name: "高雄市 (Kaohsiung City)",
+                x: 74, z: 86,
+                story: "東北為玉山與中央山脈高山，向西南遞減為丘陵、泥岩惡地與高雄平原；沿海聳立隆起珊瑚礁山丘，南端為天然潟湖發育的良港。",
+                list: [
+                    "85大樓／駁二特區（高雄港潟湖港灣）",
+                    "柴山／壽山（隆起珊瑚礁）",
+                    "田寮月世界（泥岩惡地）"
+                ]
+            },
+            {
+                id: 'tainan',
+                shortName: '台南',
+                name: "台南市 (Tainan City)",
+                x: -66, z: 88,
+                story: "位於台灣最大的嘉南平原核心，地勢平坦開闊（僅東側有低矮丘陵）；西側沿海因曾文溪等河川泥沙堆積，發育出綿密的沙洲與潟湖。",
+                list: [
+                    "安平古堡／赤崁樓（台江內海陸化平原）",
+                    "七股潟湖（沙洲潟湖）",
+                    "四草綠色隧道（紅樹林濕地）"
+                ]
+            },
+            {
+                id: 'hsinchu',
+                shortName: '新竹',
+                name: "新竹市 (Hsinchu City)",
+                x: -104, z: -8,
+                story: "地勢由東南向西北傾斜，東南側為低緩的十八尖山與香山丘陵，西北側為頭前溪與客雅溪沖積而成的新竹平原，西臨台灣海峽並擁有廣闊潮間帶；海峽與丘陵夾擠出強勁的「九降風」。",
+                list: [
+                    "新竹東門城／城隍廟（沖積平原舊城區）",
+                    "十八尖山／新竹科學園區（東南側丘陵台地）",
+                    "香山濕地／南寮漁港（河口與沿海潮間帶）"
+                ]
+            },
+            {
+                id: 'hualien',
+                shortName: '花蓮',
+                name: "花蓮縣 (Hualien County)",
+                x: -72, z: -102,
+                story: "南北狹長，西為中央山脈、東為海岸山脈，兩山夾著板塊擠壓與河川沖積而成的花東縱谷平原；北段則呈現高山直落太平洋的斷層海岸。",
+                list: [
+                    "太魯閣峽谷／清水斷崖（大理岩峽谷與斷層海岸）",
+                    "七星潭（弧形礫石海灣）",
+                    "鯉魚潭（花東縱谷平原）"
+                ]
+            }
         ];
 
         const islands = [];
         const collidableMeshes = [];
+        const animatedWindTurbines = [];
+        const animatedWindStreaks = [];
 
-        // 生成專屬地標模型
-        function createLandmark(cityName) {
-            const group = new THREE.Group();
-            if (cityName.includes('台北')) {
-                // 台北 101 (8層竹節造型)
-                const mat = new THREE.MeshStandardMaterial({color: 0x8fbc8f, metalness: 0.8, roughness: 0.2});
-                const base = new THREE.Mesh(new THREE.BoxGeometry(6, 5, 6), mat);
-                base.position.y = 2.5;
-                group.add(base);
-                for(let i=0; i<8; i++) {
-                    const tier = new THREE.Mesh(new THREE.CylinderGeometry(3, 2.5, 3.5, 4), mat);
-                    tier.rotation.y = Math.PI / 4;
-                    tier.position.y = 5 + i * 3.5 + 1.75;
-                    group.add(tier);
-                }
-                const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 8, 8), mat);
-                spire.position.y = 5 + 8 * 3.5 + 4;
-                group.add(spire);
-            } else if (cityName.includes('台中')) {
-                // 台中路思義教堂 (交叉帳篷造型)
-                const mat = new THREE.MeshStandardMaterial({color: 0xdeb887, metalness: 0.3, roughness: 0.7});
-                const wall1 = new THREE.Mesh(new THREE.BoxGeometry(2, 20, 10), mat);
-                wall1.rotation.z = Math.PI / 8;
-                wall1.position.set(-3, 9, 0);
-                const wall2 = new THREE.Mesh(new THREE.BoxGeometry(2, 20, 10), mat);
-                wall2.rotation.z = -Math.PI / 8;
-                wall2.position.set(3, 9, 0);
-                group.add(wall1, wall2);
-            } else if (cityName.includes('高雄')) {
-                // 高雄 85大樓 (雙腿與主塔)
-                const mat = new THREE.MeshStandardMaterial({color: 0x708090, metalness: 0.7, roughness: 0.3});
-                const leg1 = new THREE.Mesh(new THREE.BoxGeometry(4, 15, 6), mat);
-                leg1.position.set(-5, 7.5, 0);
-                const leg2 = new THREE.Mesh(new THREE.BoxGeometry(4, 15, 6), mat);
-                leg2.position.set(5, 7.5, 0);
-                const bridge = new THREE.Mesh(new THREE.BoxGeometry(14, 4, 6), mat);
-                bridge.position.set(0, 17, 0);
-                const tower = new THREE.Mesh(new THREE.BoxGeometry(6, 20, 6), mat);
-                tower.position.set(0, 29, 0);
-                group.add(leg1, leg2, bridge, tower);
-            } else if (cityName.includes('台南')) {
-                // 台南傳統孔廟
-                const baseMat = new THREE.MeshStandardMaterial({color: 0x808080});
-                const pillarMat = new THREE.MeshStandardMaterial({color: 0xb22222});
-                const roofMat = new THREE.MeshStandardMaterial({color: 0xd2691e, roughness: 0.8});
-                
-                const base = new THREE.Mesh(new THREE.BoxGeometry(14, 2, 14), baseMat);
-                base.position.y = 1;
-                group.add(base);
-                
-                const positions = [[-5,-5], [5,-5], [-5,5], [5,5]];
-                positions.forEach(pos => {
-                    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 8), pillarMat);
-                    pillar.position.set(pos[0], 6, pos[1]);
-                    group.add(pillar);
-                });
-                
-                const roof = new THREE.Mesh(new THREE.ConeGeometry(12, 6, 4), roofMat);
-                roof.rotation.y = Math.PI / 4;
-                roof.position.y = 13;
-                group.add(roof);
-            } else if (cityName.includes('新竹')) {
-                // 新竹科技發光晶片塔
-                const coreMat = new THREE.MeshStandardMaterial({color: 0x00ff7f, emissive: 0x00ff7f, emissiveIntensity: 0.5});
-                const shellMat = new THREE.MeshStandardMaterial({color: 0x333333, metalness: 0.9, roughness: 0.1});
-                const core = new THREE.Mesh(new THREE.BoxGeometry(6, 25, 6), coreMat);
-                core.position.y = 12.5;
-                group.add(core);
-                for(let i=0; i<4; i++) {
-                    const ring = new THREE.Mesh(new THREE.BoxGeometry(10, 2, 10), shellMat);
-                    ring.position.y = 5 + i * 5;
-                    group.add(ring);
-                }
-            } else if (cityName.includes('花蓮')) {
-                // 花蓮太魯閣群山
-                const mat = new THREE.MeshStandardMaterial({color: 0x2e8b57, roughness: 0.9});
-                const m1 = new THREE.Mesh(new THREE.ConeGeometry(8, 30, 8), mat);
-                m1.position.set(0, 15, 0);
-                const m2 = new THREE.Mesh(new THREE.ConeGeometry(6, 22, 8), mat);
-                m2.position.set(-6, 11, -5);
-                const m3 = new THREE.Mesh(new THREE.ConeGeometry(7, 26, 8), mat);
-                m3.position.set(6, 13, 3);
-                group.add(m1, m2, m3);
-            }
-            // 開啟地標的陰影
-            group.traverse(child => { if(child.isMesh) { child.castShadow = true; child.receiveShadow = true; }});
-            return group;
-        }
-
-        // 構建島嶼與城市
-        cities.forEach((city, index) => {
-            const islandGroup = new THREE.Group();
-            islandGroup.userData = { index: index };
-            islandGroup.position.set(city.x, 0, city.z);
-
-            // 島嶼岩石底部
-            const baseGeom = new THREE.ConeGeometry(city.radius, 40, 32);
-            const baseMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
-            const base = new THREE.Mesh(baseGeom, baseMat);
-            base.rotation.x = Math.PI;
-            base.position.y = -20;
-            base.castShadow = true;
-            base.receiveShadow = true;
-            islandGroup.add(base);
-            collidableMeshes.push(base); // 加入精確碰撞陣列
-
-            // 島嶼草地表層
-            const topGeom = new THREE.CylinderGeometry(city.radius, city.radius, 2, 32);
-            const topMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.8 });
-            const top = new THREE.Mesh(topGeom, topMat);
-            top.position.y = 1;
-            top.castShadow = true;
-            top.receiveShadow = true;
-            islandGroup.add(top);
-            collidableMeshes.push(top); // 加入精確碰撞陣列
-
-            // 放置專屬地標
-            const landmark = createLandmark(city.name);
-            islandGroup.add(landmark);
-            // 將地標內的每一個小網格也加入碰撞
-            landmark.traverse(child => { 
-                if(child.isMesh) collidableMeshes.push(child); 
-            });
-
-            // 隨機生成周圍的大樓
-            for (let i = 0; i < 15; i++) {
-                const bx = (Math.random() - 0.5) * city.radius * 1.2;
-                const bz = (Math.random() - 0.5) * city.radius * 1.2;
-                if (Math.abs(bx) < 10 && Math.abs(bz) < 10) continue; // 避開中心地標
-                const bw = 2 + Math.random() * 4;
-                const bh = 5 + Math.random() * 15;
-                const bd = 2 + Math.random() * 4;
-                const bGeom = new THREE.BoxGeometry(bw, bh, bd);
-                const bMat = new THREE.MeshStandardMaterial({ 
-                    color: Math.random() > 0.5 ? 0x888888 : 0xadd8e6,
-                    metalness: 0.6, roughness: 0.2 
-                });
-                const b = new THREE.Mesh(bGeom, bMat);
-                b.position.set(bx, 1 + bh / 2, bz);
-                b.castShadow = true;
-                b.receiveShadow = true;
-                islandGroup.add(b);
-                collidableMeshes.push(b); // 大樓加入精確碰撞陣列
-            }
-
-            scene.add(islandGroup);
-            islands.push(islandGroup);
-
-            // 強制更新矩陣以確保後續的 BoundingBox 計算正確
-            islandGroup.updateMatrixWorld(true);
+        // 共用寫實地形材質庫
+        const rockBaseMat = new THREE.MeshStandardMaterial({
+            map: rockStrataTex.map,
+            bumpMap: rockStrataTex.bumpMap,
+            bumpScale: 0.4,
+            roughness: 0.92,
+            metalness: 0.05
+        });
+        const plainGrassMat = new THREE.MeshStandardMaterial({
+            map: grassTex.map,
+            bumpMap: grassTex.bumpMap,
+            bumpScale: 0.18,
+            roughness: 0.85,
+            metalness: 0.04
+        });
+        const mountainGreenMat = new THREE.MeshStandardMaterial({
+            color: 0x245934,
+            bumpMap: grassTex.bumpMap,
+            bumpScale: 0.3,
+            roughness: 0.86
+        });
+        const hillGreenMat = new THREE.MeshStandardMaterial({
+            color: 0x3b733e,
+            bumpMap: grassTex.bumpMap,
+            bumpScale: 0.22,
+            roughness: 0.82
+        });
+        const mudstoneMat = new THREE.MeshStandardMaterial({
+            map: mudstoneTex.map,
+            bumpMap: mudstoneTex.bumpMap,
+            bumpScale: 0.4,
+            roughness: 0.9
+        });
+        const marbleCliffMat = new THREE.MeshStandardMaterial({
+            map: marbleTex.map,
+            bumpMap: marbleTex.bumpMap,
+            bumpScale: 0.38,
+            roughness: 0.72,
+            metalness: 0.1
+        });
+        const sandFlatMat = new THREE.MeshStandardMaterial({
+            map: sandTex.map,
+            bumpMap: sandTex.bumpMap,
+            bumpScale: 0.18,
+            roughness: 0.9
+        });
+        const waterMat = new THREE.MeshStandardMaterial({
+            map: waterTex.map,
+            bumpMap: waterTex.bumpMap,
+            bumpScale: 0.05,
+            color: 0x2596be,
+            metalness: 0.85,
+            roughness: 0.14,
+            transparent: true,
+            opacity: 0.92
         });
 
-        // 4. 點綴環境雲朵
-        const cloudGeo = new THREE.SphereGeometry(5, 16, 16);
-        const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
-        for(let i=0; i<30; i++) {
-            const cloud = new THREE.Mesh(cloudGeo, cloudMat);
-            cloud.position.set((Math.random()-0.5)*500, Math.random()*100 - 20, (Math.random()-0.5)*500);
-            cloud.scale.set(1 + Math.random()*2, 0.5, 1 + Math.random()*2);
-            cloud.castShadow = true;
-            scene.add(cloud);
+        function addCollider(mesh) {
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            collidableMeshes.push(mesh);
+            return mesh;
         }
 
-        // 5. 交通工具設置
+        // 建立圓潤真實的山丘（避免尖銳大金字塔感）
+        function createRoundedHill(rx, ry, rz, mat, x, baseY, z) {
+            const geo = new THREE.SphereGeometry(1, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
+            const hill = new THREE.Mesh(geo, mat);
+            hill.scale.set(rx, ry, rz);
+            hill.position.set(x, baseY, z);
+            return addCollider(hill);
+        }
+
+        // 建立高密度台灣都會天際線建築群（每棟均有獨立等比窗格貼圖與碰撞盒）
+        function addCitySkyline(group, specs, baseY) {
+            specs.forEach(([bx, bz, bw, bh, bd, palette = 'blue']) => {
+                const mats = createScaledBuildingMaterials(bw, bh, bd, palette);
+                const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mats);
+                b.position.set(bx, baseY + bh / 2, bz);
+                group.add(addCollider(b));
+            });
+        }
+
+        // 建構 6 座緊湊型微縮景觀空島（Diorama Scale）
+        function buildDioramaIsland(city, index) {
+            const group = new THREE.Group();
+            group.userData = { index };
+            group.position.set(city.x, 0, city.z);
+
+            if (city.id === 'taipei') {
+                // 【台北市】緊湊半徑 24 單位盆地微縮島
+                const underCone = new THREE.Mesh(new THREE.ConeGeometry(24, 21, 32), rockBaseMat);
+                underCone.rotation.x = Math.PI;
+                underCone.position.y = -10.5;
+                const underRim = new THREE.Mesh(new THREE.CylinderGeometry(24, 22.5, 2.2, 32), rockBaseMat);
+                underRim.position.y = -1.1;
+                group.add(addCollider(underCone), addCollider(underRim));
+
+                // 盆地草皮地面 (Y = 1.0)
+                const basinFloor = new THREE.Mesh(new THREE.CylinderGeometry(23.5, 23.5, 1.0, 32), plainGrassMat);
+                basinFloor.position.y = 0.5;
+                group.add(addCollider(basinFloor));
+
+                // 北側大屯火山群（陽明山／七星山：圓潤深綠火山丘群）
+                group.add(
+                    createRoundedHill(8.5, 8.2, 6.2, mountainGreenMat, -5, 1.0, -15.5),
+                    createRoundedHill(7.5, 9.2, 5.8, mountainGreenMat, 3.5, 1.0, -16.2),
+                    createRoundedHill(6.5, 6.8, 5.5, mountainGreenMat, -12, 1.0, -12.5),
+                    createRoundedHill(6.0, 6.2, 5.2, mountainGreenMat, 11.5, 1.0, -13.0)
+                );
+
+                // 東南側南港山系丘陵
+                group.add(
+                    createRoundedHill(7.2, 4.8, 5.6, hillGreenMat, 14.5, 1.0, 10.5),
+                    createRoundedHill(6.4, 4.2, 5.2, hillGreenMat, 8.5, 1.0, 16.0)
+                );
+
+                // 淡水河與基隆河匯流 + 社子島沙洲
+                const tamsuiRiver = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 34), waterMat);
+                tamsuiRiver.rotation.y = 0.24;
+                tamsuiRiver.position.set(-10.5, 1.05, 1.5);
+                const keelungRiver = new THREE.Mesh(new THREE.BoxGeometry(24, 0.2, 2.0), waterMat);
+                keelungRiver.rotation.y = -0.22;
+                keelungRiver.position.set(1.5, 1.05, -7.2);
+                const sheziSandbar = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 0.35, 14), sandFlatMat);
+                sheziSandbar.scale.set(1.0, 1, 2.6);
+                sheziSandbar.rotation.y = 0.3;
+                sheziSandbar.position.set(-7.5, 1.15, -5.5);
+                group.add(tamsuiRiver, keelungRiver, addCollider(sheziSandbar));
+
+                // 台北 101（高度 23.0，寬度 3.0，8 層外傾竹節 + 如意紋飾 + 塔尖）
+                const podium101 = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.4, 2.2, 3.4),
+                    createScaledBuildingMaterials(3.4, 2.2, 3.4, 'teal101')
+                );
+                podium101.position.set(6.5, 2.1, 2.5);
+                group.add(addCollider(podium101));
+
+                const teal101Mat = createScaledBuildingMaterials(2.6, 2.0, 2.6, 'teal101', 0.85, 0.16)[0];
+                const trimGoldMat = new THREE.MeshStandardMaterial({ color: 0x38766c, metalness: 0.88, roughness: 0.2 });
+
+                for (let i = 0; i < 8; i++) {
+                    const s = 1 - i * 0.025;
+                    const tier = new THREE.Mesh(new THREE.CylinderGeometry(1.48 * s, 1.22 * s, 1.9, 4), teal101Mat);
+                    tier.rotation.y = Math.PI / 4;
+                    tier.position.set(6.5, 4.1 + i * 1.88, 2.5);
+                    group.add(addCollider(tier));
+
+                    const collar = new THREE.Mesh(new THREE.BoxGeometry(2.15 * s, 0.16, 2.15 * s), trimGoldMat);
+                    collar.position.set(6.5, 5.02 + i * 1.88, 2.5);
+                    group.add(collar);
+                }
+                const spire101 = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.06, 0.2, 4.4, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 })
+                );
+                spire101.position.set(6.5, 21.2, 2.5);
+                group.add(addCollider(spire101));
+
+                // 緊密簇擁台北 101 的 16 棟信義／盆地高樓天際線
+                addCitySkyline(group, [
+                    [2.4, 3.2, 2.1, 10.5, 2.0, 'blue'],
+                    [10.2, 1.6, 2.0, 9.2, 1.9, 'blue'],
+                    [6.8, -1.8, 2.2, 11.2, 2.0, 'blue'],
+                    [3.0, -1.4, 1.9, 7.6, 1.8, 'warmOffice'],
+                    [10.4, 5.5, 1.8, 8.2, 1.8, 'blue'],
+                    [2.6, 7.2, 2.0, 7.0, 1.8, 'blue'],
+                    [-1.2, 2.5, 2.2, 8.8, 2.1, 'blue'],
+                    [-1.6, -2.2, 1.8, 6.4, 1.8, 'warmOffice'],
+                    [-5.2, 1.8, 1.9, 6.8, 1.7, 'blue'],
+                    [-4.8, 6.2, 1.7, 5.6, 1.7, 'warmOffice'],
+                    [-0.8, 6.8, 1.8, 6.2, 1.8, 'blue'],
+                    [6.4, 6.8, 1.9, 7.4, 1.8, 'blue'],
+                    [13.5, -1.5, 1.8, 6.5, 1.7, 'blue'],
+                    [1.5, -5.2, 1.7, 5.4, 1.7, 'warmOffice'],
+                    [-4.5, -2.5, 1.6, 5.0, 1.6, 'blue'],
+                    [-8.2, 4.2, 1.6, 4.6, 1.6, 'warmOffice']
+                ], 1.0);
+
+            } else if (city.id === 'taichung') {
+                // 【台中市】緊湊 48 x 36 單位多層次「山、屯、海」微縮島
+                const underBox = new THREE.Mesh(new THREE.BoxGeometry(48, 12, 36), rockBaseMat);
+                underBox.position.y = -6;
+                const underKeel = new THREE.Mesh(new THREE.ConeGeometry(22, 15, 4), rockBaseMat);
+                underKeel.rotation.x = Math.PI;
+                underKeel.rotation.y = Math.PI / 4;
+                underKeel.scale.set(1.15, 1, 0.85);
+                underKeel.position.y = -18;
+                group.add(addCollider(underBox), addCollider(underKeel));
+
+                // 1. 東側：新社河階群與山麓
+                const xinsheUpper = new THREE.Mesh(new THREE.BoxGeometry(8.5, 3.6, 35), hillGreenMat);
+                xinsheUpper.position.set(19.2, 1.8, 0);
+                const xinsheLower = new THREE.Mesh(new THREE.BoxGeometry(6.5, 2.4, 35), hillGreenMat);
+                xinsheLower.position.set(12.2, 1.2, 0);
+                group.add(
+                    addCollider(xinsheUpper),
+                    addCollider(xinsheLower),
+                    createRoundedHill(5.5, 6.8, 7.5, mountainGreenMat, 19.5, 3.6, -8.5),
+                    createRoundedHill(5.2, 6.2, 7.5, mountainGreenMat, 19.5, 3.6, 8.5)
+                );
+
+                // 2. 中央：台中盆地 (Y = 1.0)
+                const basin = new THREE.Mesh(new THREE.BoxGeometry(18, 1.0, 35), plainGrassMat);
+                basin.position.set(0.5, 0.5, 0);
+                group.add(addCollider(basin));
+
+                // 台中國家歌劇院（白色壺中居曲面建築 ~4.8 x 2.8 x 3.6）
+                const operaMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.12 });
+                const operaCore = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.4, 3.5), operaMat);
+                operaCore.position.set(0.5, 2.2, 0.5);
+                const operaVault = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.9, 4.7, 18), operaMat);
+                operaVault.rotation.z = Math.PI / 2;
+                operaVault.position.set(0.5, 2.75, 0.5);
+                const operaArchGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3.65, 16), waterMat);
+                operaArchGlass.rotation.x = Math.PI / 2;
+                operaArchGlass.position.set(0.5, 2.2, 0.5);
+                group.add(addCollider(operaCore), addCollider(operaVault), operaArchGlass);
+
+                // 台中七期／盆地都會高樓天際線（14 棟）
+                addCitySkyline(group, [
+                    [-4.2, -3.5, 1.8, 9.8, 1.8, 'blue'],
+                    [5.2, -3.2, 1.9, 10.4, 1.8, 'blue'],
+                    [-4.6, 4.2, 1.8, 8.6, 1.7, 'blue'],
+                    [5.4, 4.5, 1.7, 9.0, 1.7, 'warmOffice'],
+                    [0.5, -5.2, 2.0, 8.2, 1.8, 'blue'],
+                    [0.5, 5.6, 1.8, 7.4, 1.7, 'blue'],
+                    [-5.2, 0.4, 1.7, 7.8, 1.7, 'warmOffice'],
+                    [5.6, 0.6, 1.8, 8.4, 1.7, 'blue'],
+                    [-3.6, -8.2, 1.6, 6.2, 1.6, 'blue'],
+                    [4.2, -8.0, 1.7, 6.8, 1.6, 'warmOffice'],
+                    [-3.8, 8.6, 1.6, 5.8, 1.6, 'blue'],
+                    [4.4, 8.8, 1.6, 6.4, 1.6, 'blue'],
+                    [0.2, -9.6, 1.5, 5.2, 1.5, 'warmOffice'],
+                    [0.6, 9.8, 1.5, 5.0, 1.5, 'blue']
+                ], 1.0);
+
+                // 3. 西側隆起：大肚台地 + 望高寮觀景平台
+                const daduPlateau = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.2, 34), hillGreenMat);
+                daduPlateau.position.set(-11.8, 1.6, 0);
+                const wanggaoDeck = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 0.45, 16), operaMat);
+                wanggaoDeck.position.set(-11.8, 3.4, 2.5);
+                const wanggaoRoof = new THREE.Mesh(new THREE.ConeGeometry(1.2, 0.65, 8), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45 }));
+                wanggaoRoof.position.set(-11.8, 3.95, 2.5);
+                group.add(addCollider(daduPlateau), addCollider(wanggaoDeck), addCollider(wanggaoRoof));
+
+                // 4. 最西側：高美濕地潮間帶、木棧道與旋轉風力發電機
+                const gaomeiSand = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.7, 35), sandFlatMat);
+                gaomeiSand.position.set(-19.5, 0.35, 0);
+                const gaomeiWater = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.25, 34), waterMat);
+                gaomeiWater.position.set(-20.0, 0.75, 0);
+                const boardwalk = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.18, 0.45), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 }));
+                boardwalk.position.set(-18.5, 0.92, -3.5);
+                group.add(addCollider(gaomeiSand), gaomeiWater, addCollider(boardwalk));
+
+                [-11, -3.5, 4, 11.5].forEach(wz => {
+                    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.4, 10), operaMat);
+                    mast.position.set(-21.2, 3.0, wz);
+                    const rotor = new THREE.Group();
+                    rotor.position.set(-21.35, 5.15, wz);
+                    for (let b = 0; b < 3; b++) {
+                        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.65, 0.14), operaMat);
+                        blade.position.y = 0.78;
+                        const pivot = new THREE.Group();
+                        pivot.rotation.x = (b * Math.PI * 2) / 3;
+                        pivot.add(blade);
+                        rotor.add(pivot);
+                    }
+                    group.add(addCollider(mast), rotor);
+                    animatedWindTurbines.push(rotor);
+                });
+
+                // 大甲溪與大肚溪貫穿
+                const dajiaRiver = new THREE.Mesh(new THREE.BoxGeometry(45, 0.22, 1.6), waterMat);
+                dajiaRiver.position.set(-1, 1.08, -14.2);
+                const daduRiver = new THREE.Mesh(new THREE.BoxGeometry(45, 0.22, 1.6), waterMat);
+                daduRiver.position.set(-1, 1.08, 14.2);
+                group.add(dajiaRiver, daduRiver);
+
+            } else if (city.id === 'kaohsiung') {
+                // 【高雄市】緊湊半徑 24.5 單位港灣都會微縮島（還原高雄 85 大樓實景天際線）
+                const underCone = new THREE.Mesh(new THREE.ConeGeometry(24.5, 22, 32), rockBaseMat);
+                underCone.rotation.x = Math.PI;
+                underCone.position.y = -11;
+                const underRim = new THREE.Mesh(new THREE.CylinderGeometry(24.5, 23, 2.2, 32), rockBaseMat);
+                underRim.position.y = -1.1;
+                group.add(addCollider(underCone), addCollider(underRim));
+
+                const khPlain = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 1.0, 32), plainGrassMat);
+                khPlain.position.y = 0.5;
+                group.add(addCollider(khPlain));
+
+                // 西側沿海：柴山／壽山隆起珊瑚礁綠丘
+                group.add(
+                    createRoundedHill(5.2, 4.8, 8.2, hillGreenMat, -16.5, 1.0, -1.0),
+                    createRoundedHill(4.4, 3.8, 5.5, hillGreenMat, -15.5, 1.0, 6.0)
+                );
+
+                // 東北側：田寮月世界泥岩惡地（灰白層疊鋸齒泥岩山脊）
+                const badlandBase = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 9.2, 0.8, 16), mudstoneMat);
+                badlandBase.position.set(11.5, 1.3, -11.5);
+                group.add(addCollider(badlandBase));
+                [[9.5, -12.5, 2.8, 4.8], [13.2, -13.0, 3.1, 5.4], [11.8, -9.2, 2.6, 4.2], [14.8, -9.8, 2.4, 4.5], [8.5, -9.5, 2.2, 3.8]].forEach(([bx, bz, br, bh]) => {
+                    const ridge = new THREE.Mesh(new THREE.ConeGeometry(br, bh, 7), mudstoneMat);
+                    ridge.position.set(bx, 1.6 + bh / 2, bz);
+                    group.add(addCollider(ridge));
+                });
+
+                // 南端：高雄港天然潟湖港灣與旗津沙洲
+                const harborBay = new THREE.Mesh(
+                    new THREE.CylinderGeometry(19, 19, 0.25, 28, 1, false, Math.PI * 0.62, Math.PI * 0.76),
+                    waterMat
+                );
+                harborBay.position.set(0, 1.06, 4.2);
+                const qijinBar = new THREE.Mesh(new THREE.BoxGeometry(22, 0.7, 1.8), sandFlatMat);
+                qijinBar.rotation.y = -0.08;
+                qijinBar.position.set(-1, 1.2, 21.2);
+                group.add(harborBay, addCollider(qijinBar));
+
+                // ★ 高雄 85 大樓（還原照片比例：寬厚雙側塔 + 狹窄中庭縫隙 + 寬闊中段 + 階梯式塔冠）
+                const podium85 = new THREE.Mesh(
+                    new THREE.BoxGeometry(5.2, 1.8, 3.4),
+                    createScaledBuildingMaterials(5.2, 1.8, 3.4, 'darkTeal85')
+                );
+                podium85.position.set(1.5, 1.9, 6.5);
+                group.add(addCollider(podium85));
+
+                // 左側厚實側塔 (寬 1.85, 高 9.8)
+                const sideTowerL = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.85, 9.8, 2.9),
+                    createScaledBuildingMaterials(1.85, 9.8, 2.9, 'darkTeal85')
+                );
+                sideTowerL.position.set(-0.05, 7.7, 6.5);
+
+                // 右側厚實側塔 (寬 1.85, 高 9.8)，中間留 0.6 單位真實寫實中庭縫隙
+                const sideTowerR = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.85, 9.8, 2.9),
+                    createScaledBuildingMaterials(1.85, 9.8, 2.9, 'darkTeal85')
+                );
+                sideTowerR.position.set(3.05, 7.7, 6.5);
+
+                // 兩塔交匯的寬闊中段主體 (寬 4.95, 高 3.2)
+                const midBody85 = new THREE.Mesh(
+                    new THREE.BoxGeometry(4.95, 3.2, 3.0),
+                    createScaledBuildingMaterials(4.95, 3.2, 3.0, 'darkTeal85')
+                );
+                midBody85.position.set(1.5, 14.2, 6.5);
+
+                // 向上延伸的厚實中央主塔 (寬 2.6, 高 6.4)
+                const upperTower85 = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.6, 6.4, 2.7),
+                    createScaledBuildingMaterials(2.6, 6.4, 2.7, 'darkTeal85')
+                );
+                upperTower85.position.set(1.5, 19.0, 6.5);
+
+                // 階梯式收分塔冠與避雷針
+                const crownStep = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.9, 1.1, 2.0),
+                    createScaledBuildingMaterials(1.9, 1.1, 2.0, 'darkTeal85')
+                );
+                crownStep.position.set(1.5, 22.75, 6.5);
+
+                const crownPeak = new THREE.Mesh(
+                    new THREE.ConeGeometry(1.35, 1.2, 4),
+                    new THREE.MeshStandardMaterial({ color: 0x1e3a40, metalness: 0.85, roughness: 0.2 })
+                );
+                crownPeak.rotation.y = Math.PI / 4;
+                crownPeak.position.set(1.5, 23.9, 6.5);
+
+                const spire85 = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.05, 0.12, 2.2, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9 })
+                );
+                spire85.position.set(1.5, 25.4, 6.5);
+
+                group.add(
+                    addCollider(sideTowerL),
+                    addCollider(sideTowerR),
+                    addCollider(midBody85),
+                    addCollider(upperTower85),
+                    addCollider(crownStep),
+                    addCollider(crownPeak),
+                    addCollider(spire85)
+                );
+
+                // 駁二藝術特區彩色低矮倉庫群
+                [0xb91c1c, 0xd97706, 0x0284c7, 0x15803d].forEach((col, idx) => {
+                    const wh = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.35, 1.15, 2.4),
+                        new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 })
+                    );
+                    wh.position.set(-10.5 + idx * 1.75, 1.58, 9.2);
+                    group.add(addCollider(wh));
+                });
+
+                // 16 棟高雄亞灣與市區高樓天際線（緊密包圍 85 大樓）
+                addCitySkyline(group, [
+                    [-3.4, 6.2, 2.0, 10.6, 1.9, 'blue'],
+                    [6.2, 6.0, 2.1, 11.2, 1.9, 'blue'],
+                    [-2.2, 2.4, 2.2, 9.4, 2.0, 'warmOffice'],
+                    [1.6, 2.2, 2.0, 10.2, 1.9, 'blue'],
+                    [5.4, 2.4, 1.9, 8.8, 1.8, 'blue'],
+                    [-6.4, 4.8, 1.8, 8.4, 1.8, 'blue'],
+                    [-6.0, 1.2, 2.0, 7.6, 1.9, 'warmOffice'],
+                    [-2.4, -1.5, 1.9, 8.2, 1.8, 'blue'],
+                    [1.4, -1.8, 2.1, 9.0, 1.9, 'blue'],
+                    [5.2, -1.4, 1.8, 7.4, 1.8, 'warmOffice'],
+                    [9.2, 3.6, 1.8, 8.0, 1.8, 'blue'],
+                    [9.0, 0.2, 1.7, 6.8, 1.7, 'warmOffice'],
+                    [-4.8, -5.2, 1.8, 6.6, 1.7, 'blue'],
+                    [-0.8, -5.6, 1.9, 7.2, 1.8, 'blue'],
+                    [3.2, -5.4, 1.7, 6.0, 1.7, 'warmOffice'],
+                    [-9.2, 2.5, 1.6, 5.8, 1.6, 'blue']
+                ], 1.0);
+
+            } else if (city.id === 'tainan') {
+                // 【台南市】緊湊 46 x 38 單位嘉南平原與七股潟湖微縮島
+                const underBox = new THREE.Mesh(new THREE.BoxGeometry(46, 11, 38), rockBaseMat);
+                underBox.position.y = -5.5;
+                const underKeel = new THREE.Mesh(new THREE.ConeGeometry(22, 14, 4), rockBaseMat);
+                underKeel.rotation.x = Math.PI;
+                underKeel.rotation.y = Math.PI / 4;
+                underKeel.position.y = -16.5;
+                group.add(addCollider(underBox), addCollider(underKeel));
+
+                // 開闊嘉南平原 (Y = 1.0)
+                const plain = new THREE.Mesh(new THREE.BoxGeometry(34, 1.0, 37), plainGrassMat);
+                plain.position.set(5.5, 0.5, 0);
+                group.add(addCollider(plain));
+
+                // 東側低矮丘陵
+                group.add(
+                    createRoundedHill(4.2, 3.4, 6.5, hillGreenMat, 19.5, 1.0, -9.5),
+                    createRoundedHill(4.5, 3.8, 7.0, hillGreenMat, 19.8, 1.0, 1.5),
+                    createRoundedHill(4.0, 3.2, 6.0, hillGreenMat, 19.2, 1.0, 11.5)
+                );
+
+                // 西側沿海：七股潟湖與沙洲群
+                const lagoon = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.4, 37), waterMat);
+                lagoon.position.set(-16.8, 0.65, 0);
+                group.add(lagoon);
+
+                [[-15.2, -10.5, 1.5, 10.5], [-16.0, 3.0, 1.6, 11.5], [-14.8, 13.5, 1.4, 8.5], [-20.2, -4.5, 1.4, 14], [-19.8, 9.5, 1.4, 11]].forEach(([sx, sz, sw, sl]) => {
+                    const bar = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.65, sl), sandFlatMat);
+                    bar.rotation.y = 0.08;
+                    bar.position.set(sx, 0.85, sz);
+                    group.add(addCollider(bar));
+                });
+
+                // 四草綠色隧道（紅樹林拱形水上通道）
+                const canal = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.22, 11.5), waterMat);
+                canal.position.set(-8.5, 1.05, 8.5);
+                group.add(canal);
+                for (let t = 0; t < 6; t++) {
+                    const arch = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.45, 8, 14, Math.PI), mountainGreenMat);
+                    arch.position.set(-8.5, 1.05, 3.8 + t * 1.85);
+                    group.add(addCollider(arch));
+                }
+
+                // 安平古堡（紅磚城垛 + 白色圓柱瞭望塔）
+                const brickMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.75 });
+                const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+                const fortBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.9, 3.6), brickMat);
+                fortBase.position.set(-3.2, 1.45, -6.5);
+                const fortMid = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.8, 2.5), brickMat);
+                fortMid.position.set(-3.2, 2.3, -6.5);
+                const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.68, 2.6, 16), whiteMat);
+                tower.position.set(-3.2, 4.0, -6.5);
+                const towerCap = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.65, 16), brickMat);
+                towerCap.position.set(-3.2, 5.62, -6.5);
+                group.add(addCollider(fortBase), addCollider(fortMid), addCollider(tower), addCollider(towerCap));
+
+                // 赤崁樓（雙層紅瓦歇山頂樓閣）
+                const roofMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.5 });
+                const ckBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 2.4), brickMat);
+                ckBase.position.set(5.5, 1.7, 2.2);
+                const ckRoof1 = new THREE.Mesh(new THREE.ConeGeometry(2.5, 0.85, 4), roofMat);
+                ckRoof1.rotation.y = Math.PI / 4;
+                ckRoof1.position.set(5.5, 2.82, 2.2);
+                const ckUpper = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 1.6), brickMat);
+                ckUpper.position.set(5.5, 3.55, 2.2);
+                const ckRoof2 = new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.8, 4), roofMat);
+                ckRoof2.rotation.y = Math.PI / 4;
+                ckRoof2.position.set(5.5, 4.35, 2.2);
+                group.add(addCollider(ckBase), addCollider(ckRoof1), addCollider(ckUpper), addCollider(ckRoof2));
+
+                // 府城中低層建築群（14 棟）
+                addCitySkyline(group, [
+                    [1.2, -6.8, 1.8, 4.6, 1.7, 'warmOffice'],
+                    [5.2, -7.2, 1.9, 5.2, 1.8, 'blue'],
+                    [9.4, -6.5, 1.7, 4.4, 1.7, 'warmOffice'],
+                    [1.5, -2.2, 1.8, 5.6, 1.7, 'blue'],
+                    [5.6, -2.4, 1.7, 4.8, 1.6, 'warmOffice'],
+                    [9.8, -2.0, 1.9, 6.2, 1.8, 'blue'],
+                    [1.2, 2.5, 1.7, 4.2, 1.7, 'warmOffice'],
+                    [9.6, 2.6, 1.8, 5.4, 1.7, 'blue'],
+                    [1.4, 6.8, 1.8, 4.8, 1.7, 'warmOffice'],
+                    [5.5, 7.0, 1.9, 5.8, 1.8, 'blue'],
+                    [9.8, 6.8, 1.7, 4.5, 1.7, 'warmOffice'],
+                    [-3.2, 1.5, 1.6, 3.8, 1.6, 'warmOffice'],
+                    [-2.8, -1.8, 1.6, 4.0, 1.6, 'warmOffice'],
+                    [5.4, 11.2, 1.7, 4.2, 1.6, 'blue']
+                ], 1.0);
+
+            } else if (city.id === 'hsinchu') {
+                // 【新竹市】緊湊 42 x 42 單位東南向西北傾斜微縮島
+                const underBox = new THREE.Mesh(new THREE.BoxGeometry(42, 11, 42), rockBaseMat);
+                underBox.position.y = -5.5;
+                const underKeel = new THREE.Mesh(new THREE.ConeGeometry(22, 14, 4), rockBaseMat);
+                underKeel.rotation.x = Math.PI;
+                underKeel.rotation.y = Math.PI / 4;
+                underKeel.position.y = -16.5;
+                group.add(addCollider(underBox), addCollider(underKeel));
+
+                // 東南(+X,+Z)向西北(-X,-Z)傾斜地勢
+                const tiltedGround = new THREE.Mesh(new THREE.BoxGeometry(41, 1.8, 41), plainGrassMat);
+                tiltedGround.position.set(0, 0.9, 0);
+                tiltedGround.rotation.z = 0.045;
+                tiltedGround.rotation.x = -0.045;
+                group.add(addCollider(tiltedGround));
+
+                // 東南側：十八尖山與香山丘陵
+                group.add(
+                    createRoundedHill(6.8, 5.2, 6.5, hillGreenMat, 12.5, 1.8, 12.5),
+                    createRoundedHill(5.5, 4.2, 5.5, hillGreenMat, 15.0, 1.8, 4.5),
+                    createRoundedHill(5.5, 4.2, 5.5, hillGreenMat, 4.5, 1.8, 15.0)
+                );
+
+                // 新竹科學園區（流線白玻現代廠房 + 青色科技光帶）
+                const chipGlowMat = new THREE.MeshStandardMaterial({
+                    color: 0x10b981, emissive: 0x00f0ff, emissiveIntensity: 0.75, roughness: 0.2
+                });
+                const fab1 = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.8, 2.5, 2.8),
+                    createScaledBuildingMaterials(3.8, 2.5, 2.8, 'blue')
+                );
+                fab1.position.set(7.8, 3.0, 7.2);
+                const fabBand = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.32, 2.92), chipGlowMat);
+                fabBand.position.set(7.8, 3.55, 7.2);
+                const fab2 = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.2, 2.1, 2.4),
+                    createScaledBuildingMaterials(3.2, 2.1, 2.4, 'blue')
+                );
+                fab2.position.set(11.2, 2.95, 9.8);
+                group.add(addCollider(fab1), addCollider(fabBand), addCollider(fab2));
+
+                // 新竹東門城（迎曦門）
+                const gateStone = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.5, 1.8), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 }));
+                gateStone.position.set(-2.2, 1.75, -2.2);
+                const gateHall = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 1.3), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 }));
+                gateHall.position.set(-2.2, 2.82, -2.2);
+                const gateRoof = new THREE.Mesh(new THREE.ConeGeometry(2.0, 0.85, 4), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 }));
+                gateRoof.rotation.y = Math.PI / 4;
+                gateRoof.position.set(-2.2, 3.55, -2.2);
+                group.add(addCollider(gateStone), addCollider(gateHall), addCollider(gateRoof));
+
+                // 頭前溪與香山濕地潮間帶
+                const river = new THREE.Mesh(new THREE.BoxGeometry(32, 0.22, 1.5), waterMat);
+                river.rotation.y = 0.72;
+                river.position.set(-4.5, 1.15, -10.5);
+                const tidalFlat = new THREE.Mesh(new THREE.BoxGeometry(16.5, 0.6, 16.5), sandFlatMat);
+                tidalFlat.position.set(-12.2, 0.4, -12.2);
+                const coastalWater = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.25, 15.5), waterMat);
+                coastalWater.position.set(-12.7, 0.68, -12.7);
+                group.add(river, addCollider(tidalFlat), coastalWater);
+
+                // 舊城區與高鐵特區緊密建築群（14 棟）
+                addCitySkyline(group, [
+                    [-6.2, -1.8, 1.7, 5.4, 1.6, 'warmOffice'],
+                    [-5.8, 2.2, 1.8, 6.2, 1.7, 'blue'],
+                    [-2.2, 2.4, 1.7, 5.0, 1.6, 'warmOffice'],
+                    [1.8, -2.2, 1.8, 6.8, 1.7, 'blue'],
+                    [1.6, 1.8, 1.9, 7.4, 1.8, 'blue'],
+                    [5.6, -2.4, 1.7, 5.8, 1.7, 'blue'],
+                    [5.8, 1.6, 1.8, 6.4, 1.7, 'warmOffice'],
+                    [-2.4, -6.2, 1.7, 5.6, 1.6, 'blue'],
+                    [1.6, -6.4, 1.8, 6.2, 1.7, 'blue'],
+                    [-6.4, 6.2, 1.6, 4.8, 1.6, 'warmOffice'],
+                    [-2.2, 6.4, 1.7, 5.5, 1.6, 'blue'],
+                    [2.0, 6.2, 1.8, 6.0, 1.7, 'blue'],
+                    [9.6, 2.2, 1.7, 5.2, 1.6, 'blue'],
+                    [-9.6, 1.8, 1.6, 4.5, 1.6, 'warmOffice']
+                ], 1.2);
+
+                // 九降風動態半透明氣流帶
+                const windMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.48 });
+                for (let w = 0; w < 10; w++) {
+                    const streak = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 4.5 + Math.random() * 3.5), windMat);
+                    streak.rotation.y = Math.PI / 4;
+                    streak.position.set(-10 + Math.random() * 20, 4.5 + Math.random() * 6, -10 + Math.random() * 20);
+                    group.add(streak);
+                    animatedWindStreaks.push(streak);
+                }
+
+            } else if (city.id === 'hualien') {
+                // 【花蓮縣】緊湊南北狹長 32 x 58 單位微縮島（22x34 核心峽谷縱谷比例）
+                const longRock = new THREE.Mesh(new THREE.BoxGeometry(32, 13, 58), rockBaseMat);
+                longRock.position.y = -6.5;
+                const longKeel = new THREE.Mesh(new THREE.ConeGeometry(22, 16, 4), rockBaseMat);
+                longKeel.rotation.x = Math.PI;
+                longKeel.rotation.y = Math.PI / 4;
+                longKeel.scale.set(0.85, 1, 1.75);
+                longKeel.position.y = -19;
+                group.add(addCollider(longRock), addCollider(longKeel));
+
+                // 中央花東縱谷平原 (Y = 1.0)
+                const valley = new THREE.Mesh(new THREE.BoxGeometry(31, 1.0, 57), plainGrassMat);
+                valley.position.y = 0.5;
+                group.add(addCollider(valley));
+
+                // 西側：連綿圓潤的中央山脈
+                group.add(
+                    createRoundedHill(6.8, 9.2, 8.5, mountainGreenMat, -8.8, 1.0, -18),
+                    createRoundedHill(7.2, 10.5, 9.0, mountainGreenMat, -9.2, 1.0, -5),
+                    createRoundedHill(6.8, 9.5, 8.5, mountainGreenMat, -8.8, 1.0, 8),
+                    createRoundedHill(6.5, 8.4, 8.0, mountainGreenMat, -8.5, 1.0, 20)
+                );
+
+                // 東側：海岸山脈
+                group.add(
+                    createRoundedHill(5.2, 6.2, 7.5, hillGreenMat, 9.5, 1.0, 4),
+                    createRoundedHill(5.5, 6.8, 8.0, hillGreenMat, 9.8, 1.0, 16),
+                    createRoundedHill(4.8, 5.5, 6.5, hillGreenMat, 9.2, 1.0, 24)
+                );
+
+                // 縱谷內鯉魚潭
+                const liyuLake = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.22, 22), waterMat);
+                liyuLake.scale.set(0.9, 1, 1.5);
+                liyuLake.position.set(-0.6, 1.06, 7.5);
+                group.add(liyuLake);
+
+                // 北段：太魯閣峽谷／清水斷崖（灰白大理岩垂直斷層峭壁直落太平洋）
+                const cliff1 = new THREE.Mesh(new THREE.BoxGeometry(7.2, 9.5, 11.5), marbleCliffMat);
+                cliff1.position.set(7.2, 5.75, -21.5);
+                const cliff2 = new THREE.Mesh(new THREE.BoxGeometry(6.8, 7.8, 9.0), marbleCliffMat);
+                cliff2.position.set(0.2, 4.9, -23.0);
+                const pacificSea = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.25, 15.5), waterMat);
+                pacificSea.position.set(12.2, 1.05, -20.5);
+                const liwuStream = new THREE.Mesh(new THREE.BoxGeometry(14, 0.24, 1.4), waterMat);
+                liwuStream.position.set(6.5, 1.07, -14.8);
+                group.add(addCollider(cliff1), addCollider(cliff2), pacificSea, liwuStream);
+
+                // 七星潭弧形礫石海灣
+                const bayWater = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 5.8, 0.24, 22, 1, false, 0, Math.PI), waterMat);
+                bayWater.rotation.y = Math.PI;
+                bayWater.position.set(13.8, 1.05, -8.5);
+                const pebbleArc = new THREE.Mesh(new THREE.TorusGeometry(5.8, 0.75, 8, 20, Math.PI), sandFlatMat);
+                pebbleArc.rotation.x = Math.PI / 2;
+                pebbleArc.rotation.z = Math.PI;
+                pebbleArc.position.set(13.8, 1.1, -8.5);
+                group.add(bayWater, addCollider(pebbleArc));
+
+                // 縱谷小鎮聚落建築群（14 棟溫馨尺度的城鎮建築）
+                addCitySkyline(group, [
+                    [1.2, -9.5, 1.6, 3.8, 1.5, 'warmOffice'],
+                    [3.8, -8.2, 1.7, 4.4, 1.6, 'blue'],
+                    [0.8, -5.8, 1.6, 4.2, 1.5, 'blue'],
+                    [3.6, -4.8, 1.5, 3.5, 1.5, 'warmOffice'],
+                    [1.4, -2.0, 1.7, 4.8, 1.6, 'blue'],
+                    [-1.2, -3.5, 1.5, 3.4, 1.5, 'warmOffice'],
+                    [2.2, 1.5, 1.6, 4.0, 1.5, 'blue'],
+                    [-0.8, 2.2, 1.5, 3.2, 1.5, 'warmOffice'],
+                    [2.4, 13.5, 1.6, 3.8, 1.5, 'warmOffice'],
+                    [-0.5, 14.5, 1.7, 4.2, 1.6, 'blue'],
+                    [2.2, 17.2, 1.5, 3.4, 1.5, 'warmOffice'],
+                    [-0.6, 18.2, 1.6, 3.6, 1.5, 'blue'],
+                    [1.8, 21.0, 1.5, 3.2, 1.5, 'warmOffice'],
+                    [-0.8, 21.8, 1.5, 3.0, 1.5, 'blue']
+                ], 1.0);
+            }
+
+            scene.add(group);
+            islands.push(group);
+            group.updateMatrixWorld(true);
+        }
+
+        cities.forEach((city, index) => buildDioramaIsland(city, index));
+
+        // ==========================================
+        // 4. 蓬鬆立體雲朵
+        // ==========================================
+        const cloudMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.95,
+            metalness: 0.02,
+            transparent: true,
+            opacity: 0.88
+        });
+        for (let i = 0; i < 24; i++) {
+            const cloudGroup = new THREE.Group();
+            const puffCount = 3 + Math.floor(Math.random() * 4);
+            for (let p = 0; p < puffCount; p++) {
+                const r = 2.4 + Math.random() * 2.8;
+                const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 14), cloudMat);
+                puff.position.set(
+                    (p - puffCount / 2) * 3.2,
+                    (Math.random() - 0.5) * 1.4,
+                    (Math.random() - 0.5) * 2.5
+                );
+                puff.scale.set(1.2, 0.65, 1.0);
+                cloudGroup.add(puff);
+            }
+            cloudGroup.position.set(
+                (Math.random() - 0.5) * 340,
+                -10 + Math.random() * 65,
+                (Math.random() - 0.5) * 340
+            );
+            scene.add(cloudGroup);
+        }
+
+        // ==========================================
+        // 5. 雙載具建模（精巧比例 ~1.8 單位長，穿梭街道不突兀）
+        // ==========================================
         const vehicleGroup = new THREE.Group();
-        vehicleGroup.position.set(0, 50, 0);
+        vehicleGroup.position.set(0, 24, 28);
         scene.add(vehicleGroup);
 
-        let propeller; // 存放螺旋槳物件，用來在迴圈中旋轉
-
-        // 飛機模型 (精緻化建模)
+        // 5A. 偵察螺旋槳飛機
         const plane = new THREE.Group();
-        
-        // 機身 (圓柱體)
-        const fuselageGeo = new THREE.CylinderGeometry(1.2, 1.2, 8, 16);
-        fuselageGeo.rotateX(Math.PI / 2);
-        const planeMat = new THREE.MeshStandardMaterial({ color: 0xff4500, metalness: 0.6, roughness: 0.3 });
-        const fuselage = new THREE.Mesh(fuselageGeo, planeMat);
-        plane.add(fuselage);
-        
-        // 駕駛艙 (深色玻璃)
-        const glassMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.9, roughness: 0.1, transparent: true, opacity: 0.8 });
-        const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1, 2.5), glassMat);
-        cockpit.position.set(0, 1, -1);
-        plane.add(cockpit);
-        
-        // 主機翼
-        const wing = new THREE.Mesh(new THREE.BoxGeometry(12, 0.2, 2.5), planeMat);
-        wing.position.set(0, 0, -0.5);
-        plane.add(wing);
-        
-        // 水平尾翼與垂直尾翼
-        const hTail = new THREE.Mesh(new THREE.BoxGeometry(4, 0.2, 1.5), planeMat);
-        hTail.position.set(0, 0, 3.5);
-        plane.add(hTail);
-        const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2, 1.5), planeMat);
-        vTail.position.set(0, 1, 3.5);
-        plane.add(vTail);
-        
-        // 前方旋轉螺旋槳
-        propeller = new THREE.Group();
-        const propHub = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.6, 8), planeMat);
-        propHub.rotateX(Math.PI / 2);
-        const propBlade1 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 0.2), new THREE.MeshStandardMaterial({ color: 0x222222 }));
-        const propBlade2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 4, 0.2), new THREE.MeshStandardMaterial({ color: 0x222222 }));
-        propeller.add(propHub, propBlade1, propBlade2);
-        propeller.position.set(0, 0, -4);
-        plane.add(propeller);
-        
-        plane.traverse(child => { if(child.isMesh) child.castShadow = true; });
-        vehicleGroup.add(plane);
-
-        // 飛天車模型 (精緻化建模)
-        const car = new THREE.Group();
-        const carMat = new THREE.MeshStandardMaterial({ color: 0x34495e, metalness: 0.8, roughness: 0.2 });
-        
-        // 流線型車身
-        const carBody = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1, 6), carMat);
-        car.add(carBody);
-        
-        // 座艙罩
-        const carCanopy = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.8, 3.5), glassMat);
-        carCanopy.position.set(0, 0.9, -0.5);
-        car.add(carCanopy);
-        
-        // 後方擾流尾翼
-        const spoiler = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.1, 1), carMat);
-        spoiler.position.set(0, 1.2, 2.5);
-        const spoilerPillar1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 0.2), carMat);
-        spoilerPillar1.position.set(-1.2, 0.8, 2.5);
-        const spoilerPillar2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 0.2), carMat);
-        spoilerPillar2.position.set(1.2, 0.8, 2.5);
-        car.add(spoiler, spoilerPillar1, spoilerPillar2);
-        
-        // 底部四個發光懸浮推進盤
-        const padMat = new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x00ffff, emissiveIntensity: 0.8 });
-        const padPositions = [[-1.8, -0.5, -2], [1.8, -0.5, -2], [-1.8, -0.5, 2], [1.8, -0.5, 2]];
-        padPositions.forEach(pos => {
-            const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.2, 16), padMat);
-            pad.position.set(pos[0], pos[1], pos[2]);
-            car.add(pad);
+        const planeBodyMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.75, roughness: 0.2 });
+        const planeTrimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.15 });
+        const canopyGlassMat = new THREE.MeshStandardMaterial({
+            color: 0x0f172a,
+            metalness: 0.95,
+            roughness: 0.08,
+            transparent: true,
+            opacity: 0.85
         });
 
-        car.traverse(child => { if(child.isMesh) child.castShadow = true; });
+        const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.15, 1.6, 16), planeBodyMat);
+        fuselage.rotation.x = Math.PI / 2;
+        plane.add(fuselage);
+
+        const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.34, 16), planeTrimMat);
+        noseCone.rotation.x = -Math.PI / 2;
+        noseCone.position.z = -0.95;
+        plane.add(noseCone);
+
+        const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 14), canopyGlassMat);
+        cockpit.scale.set(0.85, 0.75, 1.6);
+        cockpit.position.set(0, 0.16, -0.2);
+        plane.add(cockpit);
+
+        const mainWing = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.05, 0.42), planeTrimMat);
+        mainWing.position.set(0, 0.02, -0.15);
+        plane.add(mainWing);
+
+        const hTail = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.04, 0.24), planeTrimMat);
+        hTail.position.set(0, 0.02, 0.7);
+        const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.28), planeBodyMat);
+        vTail.position.set(0, 0.2, 0.68);
+        plane.add(hTail, vTail);
+
+        const propeller = new THREE.Group();
+        const propHub = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.9, roughness: 0.2 }));
+        const blade1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.055, 0.015), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.25 }));
+        const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.8, 0.015), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.25 }));
+        propeller.add(propHub, blade1, blade2);
+        propeller.position.set(0, 0, -1.13);
+        plane.add(propeller);
+
+        plane.traverse(c => { if (c.isMesh) c.castShadow = true; });
+        vehicleGroup.add(plane);
+
+        // 5B. 科幻懸浮飛天車
+        const car = new THREE.Group();
+        const carChassisMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.88, roughness: 0.16 });
+        const carAccentMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.85, roughness: 0.2 });
+
+        const lowerChassis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.26, 1.75), carChassisMat);
+        car.add(lowerChassis);
+
+        const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.27, 1.77), carAccentMat);
+        car.add(hoodStripe);
+
+        const carCabin = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.23, 0.9), canopyGlassMat);
+        carCabin.position.set(0, 0.23, -0.08);
+        car.add(carCabin);
+
+        const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.04, 0.24), carAccentMat);
+        wingBlade.position.set(0, 0.36, 0.72);
+        const strutL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.19, 0.11), carChassisMat);
+        strutL.position.set(-0.35, 0.24, 0.72);
+        const strutR = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.19, 0.11), carChassisMat);
+        strutR.position.set(0.35, 0.24, 0.72);
+        car.add(wingBlade, strutL, strutR);
+
+        const thrusterMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x00f0ff,
+            emissiveIntensity: 1.4,
+            roughness: 0.2
+        });
+        [
+            [-0.55, -0.12, -0.56], [0.55, -0.12, -0.56],
+            [-0.55, -0.12, 0.56], [0.55, -0.12, 0.56]
+        ].forEach(([tx, ty, tz]) => {
+            const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.08, 14), carChassisMat);
+            housing.position.set(tx, ty + 0.02, tz);
+            const glowCore = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.06, 14), thrusterMat);
+            glowCore.position.set(tx, ty - 0.02, tz);
+            car.add(housing, glowCore);
+        });
+
+        car.traverse(c => { if (c.isMesh) c.castShadow = true; });
         car.visible = false;
         vehicleGroup.add(car);
 
-        // 氮氣加速藍色火光特效
-        const nitroLight = new THREE.PointLight(0x00ffff, 0, 10);
-        nitroLight.position.set(0, 0, 3);
+        // 氮氣噴射尾焰與光源特效
+        const nitroFlameMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.88 });
+        const nitroFlame = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.15, 12), nitroFlameMat);
+        nitroFlame.rotation.x = Math.PI / 2;
+        nitroFlame.position.set(0, 0, 1.42);
+        nitroFlame.visible = false;
+        vehicleGroup.add(nitroFlame);
+
+        const nitroLight = new THREE.PointLight(0x00e5ff, 0, 6);
+        nitroLight.position.set(0, 0, 1.3);
         vehicleGroup.add(nitroLight);
 
-        // UI 按鈕：切換交通工具
-        document.getElementById('btn-plane').addEventListener('click', (e) => {
-            plane.visible = true;
-            car.visible = false;
-            e.target.classList.add('active');
-            document.getElementById('btn-car').classList.remove('active');
-        });
-        document.getElementById('btn-car').addEventListener('click', (e) => {
-            plane.visible = false;
-            car.visible = true;
-            e.target.classList.add('active');
-            document.getElementById('btn-plane').classList.remove('active');
-        });
+        // 載具切換事件
+        const btnPlane = document.getElementById('btn-plane');
+        const btnCar = document.getElementById('btn-car');
+        const hudVehicle = document.getElementById('hud-vehicle');
 
-        // 6. 操控與物理參數
-        const keys = {};
-        window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
-        window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-
-        let speed = 0;
-        let yaw = 0; // 左右轉向
-        let pitch = 0; // 上下俯仰 (用於相機)
-        let isDragging = false;
-        let previousMousePosition = { x: 0, y: 0 };
-
-        // 滑鼠拖曳控制相機視角
-        window.addEventListener('mousedown', () => isDragging = true);
-        window.addEventListener('mouseup', () => isDragging = false);
-        window.addEventListener('mousemove', (e) => {
-            if (isDragging) {
-                const deltaX = e.offsetX - previousMousePosition.x;
-                const deltaY = e.offsetY - previousMousePosition.y;
-                yaw -= deltaX * 0.005;
-                pitch -= deltaY * 0.005;
-                // 限制上下看角度
-                pitch = Math.max(-Math.PI/3, Math.min(Math.PI/3, pitch));
+        function setActiveVehicle(type) {
+            if (type === 'plane') {
+                plane.visible = true;
+                car.visible = false;
+                hudVehicle.innerText = '偵察螺旋槳飛機';
+                btnPlane.className = 'flex-1 py-2 px-2.5 rounded-xl font-bold text-xs transition-all bg-sky-500 text-white shadow-lg shadow-sky-500/30 cursor-pointer';
+                btnCar.className = 'flex-1 py-2 px-2.5 rounded-xl font-bold text-xs transition-all bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer';
+            } else {
+                plane.visible = false;
+                car.visible = true;
+                hudVehicle.innerText = '科幻懸浮飛天車';
+                btnCar.className = 'flex-1 py-2 px-2.5 rounded-xl font-bold text-xs transition-all bg-sky-500 text-white shadow-lg shadow-sky-500/30 cursor-pointer';
+                btnPlane.className = 'flex-1 py-2 px-2.5 rounded-xl font-bold text-xs transition-all bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer';
             }
-            previousMousePosition = { x: e.offsetX, y: e.offsetY };
+        }
+        btnPlane.addEventListener('click', () => setActiveVehicle('plane'));
+        btnCar.addEventListener('click', () => setActiveVehicle('car'));
+
+        // 建立右上角快速飛抵膠囊按鈕
+        const quickNavList = document.getElementById('quick-nav-list');
+        let speed = 0;
+        let yaw = 0;
+        let pitch = 0.24;
+        let camDistance = 11.5;
+
+        cities.forEach(city => {
+            const btn = document.createElement('button');
+            btn.className = 'px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-sky-500/80 text-white text-xs font-medium transition-all cursor-pointer text-center border border-white/10';
+            btn.innerText = `📍 ${city.shortName}`;
+            btn.addEventListener('click', () => {
+                speed = 0;
+                yaw = 0;
+                vehicleGroup.position.set(city.x, 18, city.z + 28);
+                vehicleGroup.rotation.set(0, 0, 0);
+            });
+            quickNavList.appendChild(btn);
         });
 
-        // 7. Raycaster 點擊島嶼互動
+        // ==========================================
+        // 6. 鍵盤飛行操控、滑鼠視角拖曳與滾輪縮放
+        // ==========================================
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            keys[e.key.toLowerCase()] = true;
+            if (e.key === ' ') e.preventDefault();
+        });
+        window.addEventListener('keyup', e => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        let isPointerDown = false;
+        let prevPos = { x: 0, y: 0 };
+        let dragDistance = 0;
+
+        window.addEventListener('mousedown', (e) => {
+            if (e.target.closest('button') || e.target.closest('#info-panel')) return;
+            isPointerDown = true;
+            dragDistance = 0;
+            prevPos = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isPointerDown) return;
+            const dx = e.clientX - prevPos.x;
+            const dy = e.clientY - prevPos.y;
+            dragDistance += Math.hypot(dx, dy);
+
+            yaw -= dx * 0.0055;
+            pitch += dy * 0.005;
+            pitch = Math.max(-0.35, Math.min(Math.PI / 2.4, pitch));
+            prevPos = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (!isPointerDown) return;
+            isPointerDown = false;
+            if (dragDistance < 5) {
+                handleIslandClick(e.clientX, e.clientY);
+            }
+        });
+
+        window.addEventListener('wheel', (e) => {
+            camDistance += e.deltaY * 0.012;
+            camDistance = Math.max(4.5, Math.min(48, camDistance));
+        }, { passive: true });
+
+        // ==========================================
+        // 7. Raycasting 點擊導覽互動面板
+        // ==========================================
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
         const infoPanel = document.getElementById('info-panel');
+        const infoCard = document.getElementById('info-card');
 
-        window.addEventListener('click', (event) => {
-            // 如果點到按鈕或是正在拖曳視角，則不觸發點擊
-            if(event.target.tagName === 'BUTTON' || isDragging) return;
-            
-            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
-            raycaster.setFromCamera(mouse, camera);
+        function openCityModal(cityData) {
+            document.getElementById('info-title').innerText = cityData.name;
+            document.getElementById('info-story').innerText = cityData.story;
 
-            let intersects = [];
-            // 掃描所有島嶼群組
-            islands.forEach(island => {
-                const hit = raycaster.intersectObjects(island.children, true);
-                if (hit.length > 0) intersects.push({ island: island, distance: hit[0].distance });
+            const ul = document.getElementById('info-list');
+            ul.innerHTML = '';
+            cityData.list.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'bg-slate-100/90 px-3.5 py-2 rounded-xl border-l-4 border-sky-500 text-slate-700 text-sm font-medium';
+                li.innerText = item;
+                ul.appendChild(li);
             });
 
-            if (intersects.length > 0) {
-                // 找出距離最近的島嶼
-                intersects.sort((a, b) => a.distance - b.distance);
-                const clickedIslandIndex = intersects[0].island.userData.index;
-                const cityData = cities[clickedIslandIndex];
-                
-                // 填入資料並顯示面板
-                document.getElementById('info-title').innerText = cityData.name;
-                document.getElementById('info-story').innerText = cityData.story;
-                
-                const ul = document.getElementById('info-list');
-                ul.innerHTML = '';
-                cityData.list.forEach(item => {
-                    const li = document.createElement('li');
-                    li.innerText = item;
-                    ul.appendChild(li);
-                });
-                infoPanel.classList.add('show');
-            }
-        });
-        document.getElementById('close-btn').addEventListener('click', () => infoPanel.classList.remove('show'));
+            infoPanel.classList.remove('hidden');
+            infoPanel.classList.add('flex');
+            requestAnimationFrame(() => {
+                infoCard.classList.remove('scale-95', 'opacity-0');
+                infoCard.classList.add('scale-100', 'opacity-100');
+            });
+        }
 
-        // 8. 核心動畫迴圈
+        function closeCityModal() {
+            infoCard.classList.remove('scale-100', 'opacity-100');
+            infoCard.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                infoPanel.classList.add('hidden');
+                infoPanel.classList.remove('flex');
+            }, 220);
+        }
+
+        document.getElementById('close-btn').addEventListener('click', closeCityModal);
+        infoPanel.addEventListener('click', (e) => {
+            if (e.target === infoPanel) closeCityModal();
+        });
+
+        function handleIslandClick(clientX, clientY) {
+            mouse.x = (clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+
+            const hits = [];
+            islands.forEach(island => {
+                const hit = raycaster.intersectObjects(island.children, true);
+                if (hit.length > 0) {
+                    hits.push({ island, distance: hit[0].distance });
+                }
+            });
+
+            if (hits.length > 0) {
+                hits.sort((a, b) => a.distance - b.distance);
+                const cityIdx = hits[0].island.userData.index;
+                openCityModal(cities[cityIdx]);
+            }
+        }
+
+        // ==========================================
+        // 8. 動畫迴圈與獨立微碰撞系統 (Micro-Hitboxes)
+        // ==========================================
         const clock = new THREE.Clock();
+        const hudX = document.getElementById('hud-x');
+        const hudY = document.getElementById('hud-y');
+        const hudZ = document.getElementById('hud-z');
+        const hudSpeed = document.getElementById('hud-speed');
+        const hudNitro = document.getElementById('hud-nitro');
+
         function animate() {
             requestAnimationFrame(animate);
-            const delta = clock.getDelta();
+            const delta = Math.min(clock.getDelta(), 0.05);
 
-            // 讓飛機的螺旋槳持續旋轉
+            // 高美濕地風力發電機旋轉
+            animatedWindTurbines.forEach(rotor => {
+                rotor.rotation.x += 1.9 * delta;
+            });
+
+            // 新竹九降風氣流循環移動
+            animatedWindStreaks.forEach(streak => {
+                streak.position.x -= 9 * delta;
+                streak.position.z -= 9 * delta;
+                if (streak.position.x < -18 || streak.position.z < -18) {
+                    streak.position.x = 10 + Math.random() * 8;
+                    streak.position.z = 10 + Math.random() * 8;
+                }
+            });
+
+            // 螺旋槳高速旋轉
             if (propeller && plane.visible) {
-                propeller.rotation.z += 15 * delta;
+                propeller.rotation.z += (24 + Math.abs(speed) * 0.45) * delta;
             }
 
-            // 處理氮氣加速邏輯
-            const isNitro = keys['f'];
-            nitroLight.intensity = isNitro ? 2 : 0; // 開啟藍色火光
-            const maxSpeed = isNitro ? 120 : 60;
-            
-            const targetSpeed = keys['w'] ? maxSpeed : (keys['s'] ? -20 : 0);
-            speed += (targetSpeed - speed) * delta * 2; // 平滑加速
+            // 氮氣噴射邏輯
+            const isNitro = Boolean(keys['f']) && (keys['w'] || Math.abs(speed) > 2);
+            nitroLight.intensity = isNitro ? 2.2 : 0;
+            nitroFlame.visible = isNitro;
+            if (isNitro) {
+                nitroFlame.scale.set(1, 0.85 + Math.random() * 0.4, 1);
+                hudNitro.innerText = '🔥 噴射中!';
+                hudNitro.className = 'text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/30 text-cyan-200 font-bold border border-cyan-400/50';
+            } else {
+                hudNitro.innerText = '待命 (F)';
+                hudNitro.className = 'text-[11px] px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300';
+            }
 
-            // 鍵盤左右轉向
-            if (keys['a']) yaw += delta * 1.5;
-            if (keys['d']) yaw -= delta * 1.5;
-            
-            // 記錄移動前的位置 (用於碰撞回退)
+            // 速度與轉向控制（配合微縮群島尺度的流暢飛行速度）
+            const maxSpeed = isNitro ? 65 : 28;
+            const targetSpeed = keys['w'] ? maxSpeed : (keys['s'] ? -14 : 0);
+            speed += (targetSpeed - speed) * delta * 2.8;
+
+            const targetFov = isNitro ? 66 : 58;
+            camera.fov += (targetFov - camera.fov) * delta * 5;
+            camera.updateProjectionMatrix();
+
+            if (keys['a']) yaw += delta * 1.85;
+            if (keys['d']) yaw -= delta * 1.85;
+
             const oldPos = vehicleGroup.position.clone();
 
             vehicleGroup.rotation.y = yaw;
+            const targetRoll = (keys['a'] ? 0.18 : 0) + (keys['d'] ? -0.18 : 0);
+            vehicleGroup.rotation.z += (targetRoll - vehicleGroup.rotation.z) * delta * 6;
+
             vehicleGroup.translateZ(-speed * delta);
 
-            // 垂直升降
-            if (keys[' ']) vehicleGroup.position.y += 40 * delta;
-            if (keys['shift']) vehicleGroup.position.y -= 40 * delta;
+            if (keys[' ']) vehicleGroup.position.y += 18 * delta;
+            if (keys['shift']) vehicleGroup.position.y -= 18 * delta;
 
-            // 處理物理碰撞
+            // 獨立實體微碰撞檢測（只在載具附近島嶼範圍內比對）
             vehicleGroup.updateMatrixWorld(true);
             const vehicleBox = new THREE.Box3().setFromObject(vehicleGroup);
-            let hit = false;
-            for (let mesh of collidableMeshes) {
-                // 即時為每個獨立實體生成碰撞盒並檢測
-                const box = new THREE.Box3().setFromObject(mesh);
-                if (vehicleBox.intersectsBox(box)) {
-                    hit = true;
-                    break; // 撞到了，跳出迴圈
+            vehicleBox.expandByScalar(-0.08);
+
+            let collided = false;
+            const vPos = vehicleGroup.position;
+            for (let i = 0; i < collidableMeshes.length; i++) {
+                const mesh = collidableMeshes[i];
+                const parentPos = mesh.parent ? mesh.parent.position : mesh.position;
+                if (Math.abs(parentPos.x - vPos.x) > 45 || Math.abs(parentPos.z - vPos.z) > 45) continue;
+
+                const meshBox = new THREE.Box3().setFromObject(mesh);
+                if (vehicleBox.intersectsBox(meshBox)) {
+                    collided = true;
+                    break;
                 }
             }
-            // 如果發生碰撞，退回上一個影格的位置並將速度歸零
-            if (hit) {
+
+            if (collided) {
                 vehicleGroup.position.copy(oldPos);
                 speed = 0;
             }
 
-            // 相機平滑跟隨
-            const camOffset = new THREE.Vector3(0, 15, 40);
-            camOffset.applyAxisAngle(new THREE.Vector3(1, 0, 0), pitch);
+            // 平滑第三人稱跟隨相機
+            const camOffset = new THREE.Vector3(0, camDistance * Math.sin(pitch) + 1.2, camDistance * Math.cos(pitch));
             camOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-            camera.position.copy(vehicleGroup.position).add(camOffset);
-            camera.lookAt(vehicleGroup.position);
+            const desiredCamPos = vehicleGroup.position.clone().add(camOffset);
+            camera.position.lerp(desiredCamPos, 0.2);
+            camera.lookAt(
+                vehicleGroup.position.x,
+                vehicleGroup.position.y + 0.6,
+                vehicleGroup.position.z
+            );
 
-            // 更新畫面上的 HUD 數據
-            document.getElementById('hud-x').innerText = vehicleGroup.position.x.toFixed(1);
-            document.getElementById('hud-y').innerText = vehicleGroup.position.y.toFixed(1);
-            document.getElementById('hud-z').innerText = vehicleGroup.position.z.toFixed(1);
-            document.getElementById('hud-speed').innerText = Math.abs(speed).toFixed(1);
+            // 更新右上角 HUD
+            hudX.innerText = vehicleGroup.position.x.toFixed(1);
+            hudY.innerText = vehicleGroup.position.y.toFixed(1);
+            hudZ.innerText = vehicleGroup.position.z.toFixed(1);
+            hudSpeed.innerText = Math.round(Math.abs(speed) * 4.5);
 
             renderer.render(scene, camera);
         }
-        
-        // 啟動迴圈
-        animate();
 
-        // 處理視窗大小縮放
+        window.onload = function () {
+            animate();
+        };
+
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
