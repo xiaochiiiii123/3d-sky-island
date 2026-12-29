@@ -376,6 +376,42 @@
             line-height: 1.55;
         }
         #phone-order-status[hidden] { display: none; }
+        /* 外送任務：手機分頁與任務卡 */
+        .phone-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+        .phone-tab {
+            flex: 1; padding: 10px 6px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(255,255,255,0.08); color: #e2e8f0; font-weight: 800; font-size: 14px; cursor: pointer;
+        }
+        .phone-tab.active { background: linear-gradient(90deg, #dc2626, #f59e0b); color: #fff; border-color: transparent; }
+        .delivery-card {
+            border: 1px solid rgba(253, 230, 138, 0.45); background: rgba(245, 158, 11, 0.10);
+            border-radius: 18px; padding: 14px; font-size: 14px; line-height: 1.65;
+        }
+        .delivery-btn {
+            width: 100%; padding: 13px; border: none; border-radius: 16px; margin-top: 10px;
+            font-weight: 800; font-size: 15px; color: #fff; cursor: pointer;
+            background: linear-gradient(90deg, #059669, #34d399);
+        }
+        .delivery-btn.secondary { background: rgba(255,255,255,0.14); font-size: 13px; padding: 10px; }
+        .delivery-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        #delivery-banner {
+            position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%);
+            z-index: 34; width: min(420px, calc(100vw - 24px));
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px 10px 16px; border-radius: 20px;
+            background: rgba(11, 17, 30, 0.93); border: 1px solid rgba(253, 230, 138, 0.65);
+            color: #fff7ed; font-weight: 700; font-size: 14px; line-height: 1.45;
+            box-shadow: 0 18px 44px rgba(0,0,0,0.55);
+        }
+        #delivery-banner[hidden] { display: none; }
+        #delivery-banner-text { flex: 1; min-width: 0; }
+        #delivery-arrow { display: inline-block; transition: transform 0.25s linear; }
+        #delivery-action {
+            padding: 10px 16px; border: none; border-radius: 999px; flex-shrink: 0;
+            background: linear-gradient(90deg, #059669, #34d399); color: #fff;
+            font-weight: 800; cursor: pointer;
+        }
+        #delivery-action[hidden] { display: none; }
         #order-toast {
             position: fixed;
             top: 18px;
@@ -443,9 +479,14 @@
                 bottom: calc(196px + env(safe-area-inset-bottom));
                 font-size: 13px;
             }
+            #delivery-banner {
+                bottom: calc(252px + env(safe-area-inset-bottom));
+                font-size: 13px;
+            }
         }
         @media (max-height: 500px) and (pointer: coarse) and (hover: none) {
             #pickup-bar { bottom: calc(176px + env(safe-area-inset-bottom)); }
+            #delivery-banner { bottom: calc(228px + env(safe-area-inset-bottom)); }
         }
     </style>
     <script type="importmap">
@@ -717,6 +758,11 @@
         <button id="pickup-btn" type="button" disabled>🍜 取餐</button>
     </div>
 
+    <div id="delivery-banner" role="status" aria-live="polite" hidden>
+        <span id="delivery-banner-text">🛵 外送任務</span>
+        <button id="delivery-action" type="button" hidden>取餐</button>
+    </div>
+
     <div id="phone-ui" role="dialog" aria-modal="false" aria-label="一番拉麵手機訂購" aria-hidden="true">
         <div class="phone-frame">
             <div class="phone-notch"></div>
@@ -734,6 +780,11 @@
                 </div>
             </div>
             <div class="phone-scroll">
+                <div class="phone-tabs" role="tablist" aria-label="手機功能">
+                    <button id="phone-tab-order" type="button" class="phone-tab active" role="tab" aria-selected="true">🍜 自己訂餐</button>
+                    <button id="phone-tab-delivery" type="button" class="phone-tab" role="tab" aria-selected="false">🛵 外送任務</button>
+                </div>
+                <section id="phone-order-section">
                 <div id="phone-menu"></div>
                 <div class="flex items-center justify-between border-t border-dashed border-white/25 pt-3 mt-1 text-sm">
                     <span class="text-slate-300">共 <strong id="phone-count" class="text-white">0</strong> 碗</span>
@@ -744,6 +795,18 @@
                 <div id="phone-order-status" hidden></div>
                 <button id="phone-pickup" type="button" hidden>🍜 我到拉麵島了，取餐</button>
                 <a href="https://xiaochiiiii123.github.io/OWO/checkout.html" target="_blank" rel="noopener" class="block text-center text-[12px] text-sky-300 underline mt-4">前往一番拉麵正式預訂頁</a>
+                </section>
+                <section id="phone-delivery-section" hidden>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="font-black text-base">🛵 拉麵外送員</div>
+                        <div class="text-amber-300 font-black">🪙 <span id="delivery-coins">0</span></div>
+                    </div>
+                    <div id="delivery-card" class="delivery-card">載入任務中…</div>
+                    <button id="delivery-main-btn" type="button" class="delivery-btn">接受任務</button>
+                    <button id="delivery-secondary-btn" type="button" class="delivery-btn secondary">換一單</button>
+                    <p class="text-[11px] text-slate-400 mt-3">玩法：接受任務 → 飛回拉麵島取餐 → 限時送到目的城市。送達越快星級越高；快速飛抵可以用，但送餐途中用了星級最高 1 星。金幣會存在這台裝置的瀏覽器裡。</p>
+                    <button id="delivery-reset-coins" type="button" class="block text-center text-[12px] text-slate-400 underline mt-3 mx-auto">重置金幣</button>
+                </section>
             </div>
         </div>
     </div>
@@ -2958,6 +3021,7 @@
             btn.textContent = city.shortName;
             btn.className = 'py-1.5 px-1.5 rounded-lg bg-white/10 hover:bg-sky-500/80 text-white text-[11px] font-medium transition-all cursor-pointer border border-white/10';
             btn.addEventListener('click', () => {
+                window.dispatchEvent(new CustomEvent('quick-travel', { detail: { target: city.id } }));
                 vehicleRoot.position.set(
                     city.x + city.spawnOffset.x,
                     city.spawnOffset.y,
@@ -2973,6 +3037,7 @@
 
         // 快速飛抵拉麵島，並提供給拉麵面板/手機訂購共用的飛行與位置介面
         function flyToRamenIsland() {
+            window.dispatchEvent(new CustomEvent('quick-travel', { detail: { target: 'ramen' } }));
             vehicleRoot.position.set(
                 RAMEN_ISLAND.x + RAMEN_ISLAND.spawnOffset.x,
                 RAMEN_ISLAND.spawnOffset.y,
@@ -2989,9 +3054,61 @@
         ramenNavBtn.className = 'py-1.5 px-1.5 rounded-lg bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 text-white text-[11px] font-bold transition-all cursor-pointer border border-red-300/40';
         ramenNavBtn.addEventListener('click', flyToRamenIsland);
         quickNavList.appendChild(ramenNavBtn);
+        // 外送任務目標標記：光柱 + 浮動標籤，任務結束就隱藏
+        const deliveryMarker = new THREE.Group();
+        const deliveryBeamMat = new THREE.MeshBasicMaterial({
+            color: 0xf59e0b, transparent: true, opacity: 0.35,
+            depthWrite: false, side: THREE.DoubleSide, fog: false
+        });
+        const deliveryBeam = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.2, 3.4, 46, 20, 1, true), deliveryBeamMat);
+        deliveryBeam.position.y = 23;
+        const deliveryRing = new THREE.Mesh(
+            new THREE.TorusGeometry(4.2, 0.28, 10, 36),
+            new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.9, fog: false }));
+        deliveryRing.rotation.x = Math.PI / 2;
+        deliveryRing.position.y = 1.2;
+        const deliveryLabelCanvas = document.createElement('canvas');
+        deliveryLabelCanvas.width = 512;
+        deliveryLabelCanvas.height = 128;
+        const deliveryLabelTex = new THREE.CanvasTexture(deliveryLabelCanvas);
+        deliveryLabelTex.colorSpace = THREE.SRGBColorSpace;
+        const deliveryLabel = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: deliveryLabelTex, transparent: true, depthWrite: false
+        }));
+        deliveryLabel.scale.set(16, 4, 1);
+        deliveryLabel.position.y = 15;
+        deliveryMarker.add(deliveryBeam, deliveryRing, deliveryLabel);
+        deliveryMarker.visible = false;
+        scene.add(deliveryMarker);
+        function setDeliveryMarker(x, z, label, color) {
+            deliveryMarker.position.set(x, 0, z);
+            deliveryBeamMat.color.set(color || 0xf59e0b);
+            const ctx = deliveryLabelCanvas.getContext('2d');
+            ctx.clearRect(0, 0, 512, 128);
+            ctx.fillStyle = 'rgba(11, 17, 30, 0.88)';
+            ctx.beginPath();
+            ctx.roundRect(36, 16, 440, 96, 48);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(253, 230, 138, 0.95)';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+            ctx.fillStyle = '#fff7ed';
+            ctx.font = '700 52px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, 256, 66);
+            deliveryLabelTex.needsUpdate = true;
+            deliveryMarker.visible = true;
+        }
+        function clearDeliveryMarker() { deliveryMarker.visible = false; }
         window.skyRamen = {
             island: RAMEN_ISLAND,
+            cities: citiesData.map(c => ({ id: c.id, shortName: c.shortName, x: c.x, z: c.z })),
             flyToRamenIsland,
+            setDeliveryMarker,
+            clearDeliveryMarker,
+            getVehicleYaw: () => yaw,
             getVehiclePosition: () => ({
                 x: vehicleRoot.position.x,
                 y: vehicleRoot.position.y,
@@ -3232,6 +3349,11 @@
         function animate() {
             requestAnimationFrame(animate);
             const dt = Math.min(clock.getDelta(), 0.05);
+            if (deliveryMarker.visible) {
+                const pulse = 1 + Math.sin(performance.now() * 0.004) * 0.12;
+                deliveryRing.scale.set(pulse, pulse, 1);
+                deliveryLabel.position.y = 15 + Math.sin(performance.now() * 0.0025) * 0.8;
+            }
 
             // 載具操控物理
             const isNitro = !!keys['KeyF'];
@@ -3463,6 +3585,73 @@
             if (typeof window !== 'undefined') window.RamenOrderLogic = RamenOrderLogic;
             // RAMEN-ORDER-LOGIC-END
 
+            // DELIVERY-LOGIC-START
+            const DeliveryLogic = (function () {
+                function distance(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+                // 限時依拉麵島到目的城市距離：一般飛行約 24 單位/秒、氮氣 46，
+                // 18 秒起跳加每單位 0.22 秒，手機觸控轉向也來得及，拚 3 星要用氮氣。
+                function timeLimitSeconds(dist) { return Math.round(18 + dist * 0.22); }
+                function baseReward(dist, price) {
+                    return 30 + Math.round(dist * 0.5) + Math.round(price / 10);
+                }
+                function createMission(city, item, island) {
+                    const dist = distance(island, city);
+                    return {
+                        phase: 'offer', city, item,
+                        distance: dist,
+                        limitSeconds: timeLimitSeconds(dist),
+                        reward: baseReward(dist, item.price),
+                        deadline: null, usedQuickTravel: false,
+                        stars: 0, coinsEarned: 0
+                    };
+                }
+                function accept(mission) {
+                    if (!mission || mission.phase !== 'offer') return false;
+                    mission.phase = 'toPickup';
+                    return true;
+                }
+                function isNear(pos, target) {
+                    return !!pos && Math.hypot(pos.x - target.x, pos.z - target.z) <= 36 && pos.y <= 38;
+                }
+                function pickup(mission, pos, island, now) {
+                    if (!mission || mission.phase !== 'toPickup' || !isNear(pos, island)) return false;
+                    mission.phase = 'delivering';
+                    mission.deadline = now + mission.limitSeconds * 1000;
+                    return true;
+                }
+                function remainingSeconds(mission, now) {
+                    if (!mission || !mission.deadline) return mission ? mission.limitSeconds : 0;
+                    return Math.max(0, Math.ceil((mission.deadline - now) / 1000));
+                }
+                function tick(mission, now) {
+                    if (mission && mission.phase === 'delivering' && now > mission.deadline) {
+                        mission.phase = 'failed';
+                        return true;
+                    }
+                    return false;
+                }
+                function calcStars(mission, now) {
+                    if (mission.usedQuickTravel) return 1;
+                    const ratio = remainingSeconds(mission, now) / mission.limitSeconds;
+                    if (ratio >= 0.5) return 3;
+                    if (ratio >= 0.25) return 2;
+                    return 1;
+                }
+                function deliver(mission, pos, now) {
+                    if (!mission || mission.phase !== 'delivering') return false;
+                    if (tick(mission, now)) return false;
+                    if (!isNear(pos, mission.city)) return false;
+                    mission.stars = calcStars(mission, now);
+                    mission.coinsEarned = mission.reward + (mission.stars - 1) * 25;
+                    mission.phase = 'done';
+                    return true;
+                }
+                return { distance, timeLimitSeconds, baseReward, createMission, accept,
+                         isNear, pickup, remainingSeconds, tick, calcStars, deliver };
+            })();
+            if (typeof window !== 'undefined') window.DeliveryLogic = DeliveryLogic;
+            // DELIVERY-LOGIC-END
+
             const RAMEN_MENU = [
                 { id: 'tonkotsu', name: '招牌濃厚豚骨拉麵', price: 220, minutes: 10 },
                 { id: 'chicken', name: '松露舒肥雞白湯拉麵', price: 240, minutes: 12 },
@@ -3585,7 +3774,7 @@
                     }
                     phonePickup.hidden = true;
                     pickupBar.hidden = true;
-                    phoneBadge.hidden = true;
+                    updatePhoneBadge();
                     return;
                 }
                 const remain = RamenOrderLogic.remainingSeconds(currentOrder, now);
@@ -3595,14 +3784,12 @@
                     phoneStatus.innerHTML = '👨‍🍳 <strong>製作中</strong>（模擬時間）<br>' + itemText +
                         '<br>總金額 NT$' + currentOrder.total + '・還需約 <strong>' + remain + ' 秒</strong>' +
                         '<br><span class="text-slate-300">可以先收起手機去飛，好了會通知你。</span>';
-                    phoneBadge.hidden = false;
-                    phoneBadge.textContent = '⏳';
+                    updatePhoneBadge();
                 } else if (currentOrder.status === 'ready') {
                     phoneStatus.innerHTML = '🔔 <strong>餐點好了！</strong><br>' + itemText +
                         '<br>總金額 NT$' + currentOrder.total +
                         (near ? '<br>你已在拉麵島附近，可以取餐了。' : '<br>請飛回拉麵島取餐（快速飛抵也有拉麵島）。');
-                    phoneBadge.hidden = false;
-                    phoneBadge.textContent = '!';
+                    updatePhoneBadge();
                 }
                 const canPick = RamenOrderLogic.canPickup(currentOrder, pos, islandRef(), now);
                 phonePickup.hidden = currentOrder.status !== 'ready';
@@ -3665,13 +3852,216 @@
                 renderOrder();
             });
 
+            // ===== 外送任務（與自己訂餐分開，狀態互不干擾） =====
+            const FALLBACK_CITIES = [
+                { id: 'taipei', shortName: '台北', x: 0, z: -78 },
+                { id: 'taichung', shortName: '台中', x: -74, z: -12 },
+                { id: 'kaohsiung', shortName: '高雄', x: -44, z: 72 },
+                { id: 'tainan', shortName: '台南', x: 42, z: 72 },
+                { id: 'hsinchu', shortName: '新竹', x: 74, z: -14 },
+                { id: 'hualien', shortName: '花蓮', x: 112, z: 34 }
+            ];
+            const deliveryCard = document.getElementById('delivery-card');
+            const deliveryMainBtn = document.getElementById('delivery-main-btn');
+            const deliverySecondaryBtn = document.getElementById('delivery-secondary-btn');
+            const deliveryBanner = document.getElementById('delivery-banner');
+            const deliveryBannerText = document.getElementById('delivery-banner-text');
+            const deliveryAction = document.getElementById('delivery-action');
+            let deliveryMission = null;
+            let deliveryCoins = 0;
+            try { deliveryCoins = parseInt(localStorage.getItem('skyRamenCoins') || '0', 10) || 0; } catch (e) { deliveryCoins = 0; }
+            let lastMarkerKey = '';
+
+            function saveCoins() {
+                document.getElementById('delivery-coins').textContent = deliveryCoins;
+                try { localStorage.setItem('skyRamenCoins', String(deliveryCoins)); } catch (e) {}
+            }
+            function updatePhoneBadge() {
+                if (currentOrder && currentOrder.status === 'ready') {
+                    phoneBadge.hidden = false; phoneBadge.textContent = '!';
+                } else if (deliveryMission && (deliveryMission.phase === 'toPickup' || deliveryMission.phase === 'delivering')) {
+                    phoneBadge.hidden = false; phoneBadge.textContent = '🛵';
+                } else if (currentOrder && currentOrder.status === 'cooking') {
+                    phoneBadge.hidden = false; phoneBadge.textContent = '⏳';
+                } else {
+                    phoneBadge.hidden = true;
+                }
+            }
+            function cityList() {
+                return (window.skyRamen && window.skyRamen.cities) || FALLBACK_CITIES;
+            }
+            function newMissionOffer() {
+                const cities = cityList();
+                const city = cities[Math.floor(Math.random() * cities.length)];
+                const item = RAMEN_MENU[Math.floor(Math.random() * RAMEN_MENU.length)];
+                deliveryMission = DeliveryLogic.createMission(city, item, islandRef());
+                renderDelivery();
+            }
+            function syncMarker() {
+                if (!window.skyRamen || !window.skyRamen.setDeliveryMarker) return;
+                let key = 'none';
+                if (deliveryMission && deliveryMission.phase === 'toPickup') key = 'pickup';
+                else if (deliveryMission && deliveryMission.phase === 'delivering') key = 'city-' + deliveryMission.city.id;
+                if (key === lastMarkerKey) return;
+                lastMarkerKey = key;
+                if (key === 'pickup') {
+                    const isl = islandRef();
+                    window.skyRamen.setDeliveryMarker(isl.x, isl.z, '🍜 取餐', 0xf59e0b);
+                } else if (key.startsWith('city-')) {
+                    window.skyRamen.setDeliveryMarker(deliveryMission.city.x, deliveryMission.city.z,
+                        '🛵 送往' + deliveryMission.city.shortName, 0x34d399);
+                } else {
+                    window.skyRamen.clearDeliveryMarker();
+                }
+            }
+            function targetInfo() {
+                if (!deliveryMission) return null;
+                if (deliveryMission.phase === 'toPickup') return { target: islandRef(), label: '拉麵島取餐' };
+                if (deliveryMission.phase === 'delivering') return { target: deliveryMission.city, label: '送往' + deliveryMission.city.shortName };
+                return null;
+            }
+            function renderDelivery() {
+                saveCoins();
+                syncMarker();
+                updatePhoneBadge();
+                const m = deliveryMission;
+                if (!m) { deliveryCard.textContent = '載入任務中…'; deliveryBanner.hidden = true; return; }
+                const orderLine = '🍜 <strong>' + m.item.name + '</strong>（NT$' + m.item.price + '）<br>' +
+                    '📍 目的地：<strong>' + m.city.shortName + '島</strong>・距離約 ' + Math.round(m.distance) + '<br>' +
+                    '⏱️ 送餐限時 ' + m.limitSeconds + ' 秒・基本獎勵 🪙' + m.reward;
+                if (m.phase === 'offer') {
+                    deliveryCard.innerHTML = '🔔 <strong>新外送訂單！</strong><br>' + orderLine +
+                        '<br><span class="text-slate-300">接受後先回拉麵島取餐，取餐後才開始計時。</span>';
+                    deliveryMainBtn.textContent = '🛵 接受任務';
+                    deliveryMainBtn.disabled = false;
+                    deliverySecondaryBtn.hidden = false;
+                    deliverySecondaryBtn.textContent = '換一單';
+                    deliveryBanner.hidden = true;
+                } else if (m.phase === 'toPickup' || m.phase === 'delivering') {
+                    const info = targetInfo();
+                    const pos = vehiclePos();
+                    const near = DeliveryLogic.isNear(pos, info.target);
+                    const distNow = pos ? Math.round(DeliveryLogic.distance(pos, info.target)) : null;
+                    const remain = DeliveryLogic.remainingSeconds(m, Date.now());
+                    deliveryCard.innerHTML = (m.phase === 'toPickup'
+                        ? '🍜 <strong>前往拉麵島取餐</strong><br>'
+                        : '🛵 <strong>送餐中！剩 ' + remain + ' 秒</strong><br>') + orderLine +
+                        (m.usedQuickTravel && m.phase === 'delivering'
+                            ? '<br><span class="text-amber-300">已用快速飛抵，星級最高 1 星。</span>' : '');
+                    deliveryMainBtn.textContent = m.phase === 'toPickup'
+                        ? (near ? '🍜 取餐出發' : '先飛到拉麵島才能取餐')
+                        : (near ? '✅ 送達' + m.city.shortName : '先飛到' + m.city.shortName + '島才能送達');
+                    deliveryMainBtn.disabled = !near;
+                    deliverySecondaryBtn.hidden = false;
+                    deliverySecondaryBtn.textContent = '放棄任務';
+                    deliveryBanner.hidden = false;
+                    let arrow = '';
+                    if (pos && window.skyRamen && window.skyRamen.getVehicleYaw && !near) {
+                        const bearing = Math.atan2(-(info.target.x - pos.x), -(info.target.z - pos.z));
+                        const deg = Math.round((bearing - window.skyRamen.getVehicleYaw()) * 180 / Math.PI);
+                        arrow = ' <span id="delivery-arrow" style="transform: rotate(' + deg + 'deg)">⬆️</span>';
+                    }
+                    deliveryBannerText.innerHTML = (m.phase === 'toPickup'
+                        ? '🛵 前往拉麵島取餐'
+                        : '🛵 送往' + m.city.shortName + '・剩 <strong>' + remain + ' 秒</strong>') +
+                        (distNow !== null ? '・距離 ' + distNow : '') + arrow;
+                    deliveryAction.hidden = !near;
+                    deliveryAction.textContent = m.phase === 'toPickup' ? '🍜 取餐' : '✅ 送達';
+                } else if (m.phase === 'done') {
+                    deliveryCard.innerHTML = '🎉 <strong>送達成功！</strong> ' + '⭐'.repeat(m.stars) + '<br>' + orderLine +
+                        '<br>獲得 🪙<strong>' + m.coinsEarned + '</strong>，目前共 🪙' + deliveryCoins;
+                    deliveryMainBtn.textContent = '🛵 再接一單';
+                    deliveryMainBtn.disabled = false;
+                    deliverySecondaryBtn.hidden = true;
+                    deliveryBanner.hidden = true;
+                } else if (m.phase === 'failed') {
+                    deliveryCard.innerHTML = '⏰ <strong>逾時了，客人等太久取消訂單。</strong><br>' + orderLine +
+                        '<br><span class="text-slate-300">金幣不會被扣，再接一單試試，用氮氣會快很多。</span>';
+                    deliveryMainBtn.textContent = '🛵 再接一單';
+                    deliveryMainBtn.disabled = false;
+                    deliverySecondaryBtn.hidden = true;
+                    deliveryBanner.hidden = true;
+                }
+            }
+            function deliveryMainAction() {
+                const m = deliveryMission;
+                if (!m) return;
+                if (m.phase === 'offer') {
+                    if (DeliveryLogic.accept(m)) {
+                        closePhone();
+                        showToast('🛵 任務接受！先飛回拉麵島取餐，再送往' + m.city.shortName, 5200);
+                    }
+                } else if (m.phase === 'toPickup') {
+                    if (DeliveryLogic.pickup(m, vehiclePos(), islandRef(), Date.now())) {
+                        closePhone();
+                        showToast('🍜 取餐完成！' + m.limitSeconds + ' 秒內送到' + m.city.shortName + '，氮氣催下去！', 5200);
+                    } else {
+                        showToast('先飛到拉麵島附近才能取餐喔 🍜');
+                    }
+                } else if (m.phase === 'delivering') {
+                    if (DeliveryLogic.deliver(m, vehiclePos(), Date.now())) {
+                        deliveryCoins += m.coinsEarned;
+                        showToast('🎉 送達' + m.city.shortName + '！' + '⭐'.repeat(m.stars) + ' 獲得 🪙' + m.coinsEarned, 6000);
+                        openPhone();
+                        switchPhoneTab('delivery');
+                    } else if (m.phase === 'failed') {
+                        showToast('⏰ 逾時了，這單取消，金幣不會被扣', 5200);
+                    } else {
+                        showToast('先飛到' + m.city.shortName + '島附近才能送達 🛵');
+                    }
+                } else {
+                    newMissionOffer();
+                    return;
+                }
+                renderDelivery();
+            }
+            deliveryMainBtn.addEventListener('click', deliveryMainAction);
+            deliveryAction.addEventListener('click', deliveryMainAction);
+            deliverySecondaryBtn.addEventListener('click', () => {
+                if (!deliveryMission) return;
+                if (deliveryMission.phase === 'offer') newMissionOffer();
+                else if (deliveryMission.phase === 'toPickup' || deliveryMission.phase === 'delivering') {
+                    showToast('已放棄這單外送，不扣金幣');
+                    newMissionOffer();
+                }
+            });
+            document.getElementById('delivery-reset-coins').addEventListener('click', () => {
+                deliveryCoins = 0;
+                saveCoins();
+                showToast('🪙 金幣已重置');
+            });
+            window.addEventListener('quick-travel', () => {
+                if (deliveryMission && deliveryMission.phase === 'delivering' && !deliveryMission.usedQuickTravel) {
+                    deliveryMission.usedQuickTravel = true;
+                    showToast('🧭 用了快速飛抵，這單星級最高 1 星');
+                    renderDelivery();
+                }
+            });
+            function switchPhoneTab(which) {
+                const isDelivery = which === 'delivery';
+                document.getElementById('phone-order-section').hidden = isDelivery;
+                document.getElementById('phone-delivery-section').hidden = !isDelivery;
+                document.getElementById('phone-tab-order').classList.toggle('active', !isDelivery);
+                document.getElementById('phone-tab-delivery').classList.toggle('active', isDelivery);
+                document.getElementById('phone-tab-order').setAttribute('aria-selected', String(!isDelivery));
+                document.getElementById('phone-tab-delivery').setAttribute('aria-selected', String(isDelivery));
+                if (isDelivery) renderDelivery();
+            }
+            document.getElementById('phone-tab-order').addEventListener('click', () => switchPhoneTab('order'));
+            document.getElementById('phone-tab-delivery').addEventListener('click', () => switchPhoneTab('delivery'));
+            newMissionOffer();
+
             setInterval(() => {
                 const hudClock = document.getElementById('hud-clock');
                 if (hudClock) document.getElementById('phone-clock').textContent = hudClock.textContent;
                 if (currentOrder && RamenOrderLogic.tick(currentOrder, Date.now())) {
                     showToast('🔔 餐點好了，請回拉麵島取餐！', 6000);
                 }
+                if (deliveryMission && DeliveryLogic.tick(deliveryMission, Date.now())) {
+                    showToast('⏰ 外送逾時，這單取消，金幣不會被扣', 6000);
+                }
                 renderOrder();
+                renderDelivery();
             }, 300);
 
             renderSelection();
