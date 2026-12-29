@@ -3551,18 +3551,22 @@
             const WalletLogic = (function () {
                 const STARTING_COINS = 300;
                 function initWallet(storedCoinsRaw, bonusRaw) {
-                    const bonusGranted = bonusRaw === '1';
-                    if (bonusGranted) {
-                        const bal = parseInt(storedCoinsRaw || '0', 10);
-                        return { balance: Number.isFinite(bal) && bal > 0 ? bal : 0, bonusGranted: true, grantedNow: false };
-                    }
-                    if (storedCoinsRaw === null || storedCoinsRaw === undefined) {
-                        // 全新玩家：發放起始金幣一次
-                        return { balance: STARTING_COINS, bonusGranted: true, grantedNow: true };
-                    }
-                    // 已玩過外送的舊玩家：保留既有餘額，不重複發放、不沒收
+                    // bonusRaw 來自新版號 key（skyRamenWelcomeBonusV2）：
+                    // 舊版外送頁載入即寫入 skyRamenCoins="0"，經濟版又把
+                    // key 存在誤判為舊玩家，餘額 0 不發起始金幣還寫入舊
+                    // bonus 標記永久卡住；換版號重新判斷即可救回被卡住的人。
                     const bal = parseInt(storedCoinsRaw, 10);
-                    return { balance: Number.isFinite(bal) && bal > 0 ? bal : 0, bonusGranted: true, grantedNow: false };
+                    const hasBalance = Number.isFinite(bal) && bal > 0;
+                    if (bonusRaw === '1') {
+                        // 新版號已標記：領過起始金幣，餘額 0 是花光了，不重複發
+                        return { balance: hasBalance ? bal : 0, bonusGranted: true, grantedNow: false };
+                    }
+                    if (hasBalance) {
+                        // 賺過錢的舊玩家：保留既有餘額，不重複發放、不沒收
+                        return { balance: bal, bonusGranted: true, grantedNow: false };
+                    }
+                    // 全新玩家、coins="0"、無效或負數：發放起始金幣一次
+                    return { balance: STARTING_COINS, bonusGranted: true, grantedNow: true };
                 }
                 function canAfford(wallet, amount) {
                     return amount > 0 && wallet.balance >= amount;
@@ -3737,13 +3741,14 @@
             let currentOrder = null;
             let doneMessageUntil = 0;
 
-            // 共用錢包（外送入帳＋自己訂餐扣款）；起始金幣只發放一次，
-            // 舊玩家已有 skyRamenCoins 就保留原餘額不重複發放。
+            // 共用錢包（外送入帳＋自己訂餐扣款）；起始金幣只發放一次。
+            // bonus 標記換版號為 skyRamenWelcomeBonusV2 重新判斷，救回
+            // 被舊版誤判卡在餘額 0 的玩家；餘額 >0 的舊玩家保留原額。
             const wallet = (function () {
                 let coinsRaw = null, bonusRaw = null;
                 try {
                     coinsRaw = localStorage.getItem('skyRamenCoins');
-                    bonusRaw = localStorage.getItem('skyRamenWelcomeBonus');
+                    bonusRaw = localStorage.getItem('skyRamenWelcomeBonusV2');
                 } catch (e) {}
                 return WalletLogic.initWallet(coinsRaw, bonusRaw);
             })();
@@ -3752,7 +3757,8 @@
                 document.getElementById('delivery-coins').textContent = wallet.balance;
                 try {
                     localStorage.setItem('skyRamenCoins', String(wallet.balance));
-                    localStorage.setItem('skyRamenWelcomeBonus', wallet.bonusGranted ? '1' : '0');
+                    localStorage.setItem('skyRamenWelcomeBonusV2', wallet.bonusGranted ? '1' : '0');
+                    localStorage.removeItem('skyRamenWelcomeBonus');
                 } catch (e) {}
             }
             function persistOrder() {
