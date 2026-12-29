@@ -124,15 +124,15 @@
             }
         }
 
-        /* 手機觸控飛行控制：預設隱藏，只在手機寬度或橫向矮螢幕觸控裝置顯示。
-           左右 HUD 已預留底部空間，按鈕不遮住面板與拉麵入口；桌機不顯示。 */
+        /* 手機觸控飛行控制：預設隱藏，只在觸控裝置（pointer: coarse 且 hover: none）顯示。
+           電腦不管視窗多窄都不顯示；手機直向與橫向都顯示，左右 HUD 已預留底部空間。 */
         #touch-controls {
             display: none;
         }
         body.panel-open #touch-controls {
             display: none !important;
         }
-        @media (max-width: 768px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+        @media (pointer: coarse) and (hover: none) {
             #touch-controls {
                 position: fixed;
                 left: 0;
@@ -201,7 +201,7 @@
             .touch-right { grid-area: 2 / 3; }
             .touch-back { grid-area: 3 / 2; }
         }
-        @media (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+        @media (max-height: 500px) and (pointer: coarse) and (hover: none) {
             .touch-dpad {
                 grid-template-columns: repeat(3, 50px);
                 grid-template-rows: repeat(3, 50px);
