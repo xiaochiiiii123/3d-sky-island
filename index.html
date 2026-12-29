@@ -61,6 +61,68 @@
             box-sizing: border-box;
             z-index: 10;
         }
+        /* 手機版 HUD：直向時左右欄按比例縮小並排，避免面板互相重疊；
+           鍵盤操作說明在手機上不適用，直接隱藏。桌機寬度不受影響。 */
+        @media (max-width: 768px) {
+            #left-hud {
+                top: 8px;
+                left: 8px;
+                width: calc(54vw - 12px);
+                max-width: none;
+                max-height: calc(100dvh - 16px);
+                overflow-y: auto;
+                gap: 6px;
+            }
+            #right-hud {
+                top: 8px;
+                right: 8px;
+                width: calc(46vw - 12px);
+                max-width: none;
+                max-height: calc(100dvh - 16px);
+                overflow-y: auto;
+                gap: 6px;
+            }
+            #left-hud .glass-dark,
+            #right-hud .glass-dark {
+                padding: 8px;
+                border-radius: 14px;
+            }
+            #left-hud p {
+                font-size: 10px;
+                line-height: 1.45;
+                margin-bottom: 6px;
+            }
+            #left-hud button,
+            #right-hud button {
+                font-size: 10px;
+                padding: 6px 2px;
+            }
+            #btn-ramen-island {
+                position: sticky;
+                bottom: 0;
+                font-size: 12px;
+                padding: 10px 4px;
+            }
+            #controls-help {
+                display: none;
+            }
+        }
+        /* 手機橫向矮螢幕：隱藏底部鍵盤說明，避免壓住拉麵按鈕；
+           左右欄可捲動，確保按鈕完整可按。 */
+        @media (max-width: 1024px) and (max-height: 500px) {
+            #controls-help {
+                display: none;
+            }
+            #left-hud,
+            #right-hud {
+                max-height: calc(100dvh - 16px);
+                overflow-y: auto;
+            }
+            #btn-ramen-island {
+                position: sticky;
+                bottom: 0;
+            }
+        }
     </style>
     <script type="importmap">
     {
@@ -73,7 +135,7 @@
 </head>
 <body>
     <!-- 左上角 HUD：標題、時間與天氣狀態、飛行數據、載具切換 -->
-    <div class="fixed top-3.5 left-3.5 z-10 flex flex-col gap-2 w-[236px] sm:w-[254px] max-w-[calc(100vw-28px)]">
+    <div id="left-hud" class="fixed top-3.5 left-3.5 z-10 flex flex-col gap-2 w-[236px] sm:w-[254px] max-w-[calc(100vw-28px)]">
         <div class="glass-dark text-white p-3 rounded-2xl">
             <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2 mb-2">
                 <div class="font-bold text-xs sm:text-sm text-sky-300 tracking-wide">🏝️ 台灣空島 3D 寫實探索</div>
@@ -148,7 +210,7 @@
     </div>
 
     <!-- 底部中央：精簡操作說明列 -->
-    <div class="fixed bottom-3.5 left-1/2 -translate-x-1/2 z-10 max-w-[calc(100vw-28px)]">
+    <div id="controls-help" class="fixed bottom-3.5 left-1/2 -translate-x-1/2 z-10 max-w-[calc(100vw-28px)]">
         <div class="glass-dark text-slate-200 px-3.5 py-2 rounded-2xl text-[11px] leading-relaxed">
             <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
                 <span><span class="key-badge">W</span><span class="key-badge">S</span> 前後</span>
