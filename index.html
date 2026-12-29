@@ -69,7 +69,7 @@
                 left: 8px;
                 width: calc(54vw - 12px);
                 max-width: none;
-                max-height: calc(100dvh - 16px);
+                max-height: max(180px, calc(100dvh - 238px));
                 overflow-y: auto;
                 gap: 6px;
             }
@@ -78,7 +78,7 @@
                 right: 8px;
                 width: calc(46vw - 12px);
                 max-width: none;
-                max-height: calc(100dvh - 16px);
+                max-height: max(180px, calc(100dvh - 238px));
                 overflow-y: auto;
                 gap: 6px;
             }
@@ -115,12 +115,100 @@
             }
             #left-hud,
             #right-hud {
-                max-height: calc(100dvh - 16px);
+                max-height: max(140px, calc(100dvh - 190px));
                 overflow-y: auto;
             }
             #btn-ramen-island {
                 position: sticky;
                 bottom: 0;
+            }
+        }
+
+        /* 手機觸控飛行控制：預設隱藏，只在手機寬度或橫向矮螢幕觸控裝置顯示。
+           左右 HUD 已預留底部空間，按鈕不遮住面板與拉麵入口；桌機不顯示。 */
+        #touch-controls {
+            display: none;
+        }
+        body.panel-open #touch-controls {
+            display: none !important;
+        }
+        @media (max-width: 768px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+            #touch-controls {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 20;
+                display: flex;
+                align-items: flex-end;
+                justify-content: space-between;
+                padding: 0 calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+                pointer-events: none;
+            }
+            .touch-cluster {
+                display: grid;
+                gap: 6px;
+                pointer-events: none;
+            }
+            .touch-dpad {
+                grid-template-columns: repeat(3, 56px);
+                grid-template-rows: repeat(3, 56px);
+            }
+            .touch-side {
+                grid-template-columns: 68px;
+                grid-template-rows: repeat(3, 56px);
+            }
+            .touch-btn {
+                pointer-events: auto;
+                touch-action: none;
+                -webkit-touch-callout: none;
+                user-select: none;
+                -webkit-user-select: none;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 0;
+                min-width: 48px;
+                min-height: 48px;
+                border-radius: 16px;
+                border: 1px solid rgba(255, 255, 255, 0.28);
+                background: rgba(11, 17, 30, 0.72);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                color: #fff;
+                font-size: 17px;
+                font-weight: 700;
+                line-height: 1.1;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+                cursor: pointer;
+            }
+            .touch-btn small {
+                font-size: 10px;
+                font-weight: 600;
+                color: #cbd5e1;
+            }
+            .touch-btn.touch-active {
+                background: rgba(14, 165, 233, 0.9);
+                border-color: rgba(255, 255, 255, 0.65);
+                transform: scale(0.96);
+            }
+            .touch-btn-nitro.touch-active {
+                background: rgba(249, 115, 22, 0.92);
+            }
+            .touch-fwd { grid-area: 1 / 2; }
+            .touch-left { grid-area: 2 / 1; }
+            .touch-right { grid-area: 2 / 3; }
+            .touch-back { grid-area: 3 / 2; }
+        }
+        @media (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+            .touch-dpad {
+                grid-template-columns: repeat(3, 50px);
+                grid-template-rows: repeat(3, 50px);
+            }
+            .touch-side {
+                grid-template-columns: 62px;
+                grid-template-rows: repeat(3, 50px);
             }
         }
     </style>
@@ -220,6 +308,21 @@
                 <span><span class="key-badge">左鍵拖曳/滾輪</span> 視角</span>
                 <span><span class="key-badge">點擊島嶼</span> 導覽</span>
             </div>
+        </div>
+    </div>
+
+    <!-- 手機觸控飛行控制（桌機不顯示；按住生效、放開停止） -->
+    <div id="touch-controls" aria-label="手機觸控飛行控制">
+        <div class="touch-cluster touch-dpad">
+            <button type="button" class="touch-btn touch-fwd" data-touch-key="KeyW" aria-label="前進（W）">↑<small>前進</small></button>
+            <button type="button" class="touch-btn touch-left" data-touch-key="KeyA" aria-label="左轉（A）">←<small>左轉</small></button>
+            <button type="button" class="touch-btn touch-right" data-touch-key="KeyD" aria-label="右轉（D）">→<small>右轉</small></button>
+            <button type="button" class="touch-btn touch-back" data-touch-key="KeyS" aria-label="後退（S）">↓<small>後退</small></button>
+        </div>
+        <div class="touch-cluster touch-side">
+            <button type="button" class="touch-btn" data-touch-key="Space" aria-label="上升（Space）">⇑<small>上升</small></button>
+            <button type="button" class="touch-btn touch-btn-nitro" data-touch-key="KeyF" aria-label="氮氣（F）">🔥<small>氮氣</small></button>
+            <button type="button" class="touch-btn" data-touch-key="ShiftLeft" aria-label="下降（Shift）">⇓<small>下降</small></button>
         </div>
     </div>
 
@@ -2070,6 +2173,41 @@
             keys[e.code] = false;
         });
 
+        // 手機觸控飛行控制：寫入與鍵盤相同的 keys 狀態，沿用同一套飛行物理。
+        // 以 pointerId 追蹤每一根手指，支援多點觸控；放開、取消、滑出按鈕或視窗失焦都會清除，避免卡住一直飛。
+        const touchPointers = new Map(); // pointerId -> { code, btn }
+        function syncTouchKey(code) {
+            keys[code] = [...touchPointers.values()].some(p => p.code === code);
+            document.querySelectorAll(`[data-touch-key="${code}"]`).forEach(btn => {
+                btn.classList.toggle('touch-active', keys[code]);
+            });
+        }
+        function releaseTouchPointer(pointerId) {
+            const entry = touchPointers.get(pointerId);
+            if (!entry) return;
+            touchPointers.delete(pointerId);
+            syncTouchKey(entry.code);
+        }
+        document.querySelectorAll('[data-touch-key]').forEach(btn => {
+            const code = btn.dataset.touchKey;
+            btn.addEventListener('pointerdown', e => {
+                e.preventDefault();
+                touchPointers.set(e.pointerId, { code, btn });
+                syncTouchKey(code);
+            });
+            btn.addEventListener('pointerup', e => releaseTouchPointer(e.pointerId));
+            btn.addEventListener('pointercancel', e => releaseTouchPointer(e.pointerId));
+            btn.addEventListener('pointerleave', e => releaseTouchPointer(e.pointerId));
+            btn.addEventListener('contextmenu', e => e.preventDefault());
+        });
+        window.addEventListener('pointerup', e => releaseTouchPointer(e.pointerId));
+        window.addEventListener('pointercancel', e => releaseTouchPointer(e.pointerId));
+        window.addEventListener('blur', () => {
+            const codes = [...new Set([...touchPointers.values()].map(p => p.code))];
+            touchPointers.clear();
+            codes.forEach(syncTouchKey);
+        });
+
         let yaw = 0.6;
         let pitchTilt = 0;
         let rollTilt = 0;
@@ -2190,6 +2328,7 @@
             });
             infoPanel.classList.remove('hidden');
             infoPanel.classList.add('flex');
+            document.body.classList.add('panel-open');
             requestAnimationFrame(() => {
                 infoCard.classList.remove('scale-95', 'opacity-0');
                 infoCard.classList.add('scale-100', 'opacity-100');
@@ -2203,6 +2342,7 @@
             setTimeout(() => {
                 infoPanel.classList.add('hidden');
                 infoPanel.classList.remove('flex');
+                document.body.classList.remove('panel-open');
             }, 220);
         }
 
@@ -2643,11 +2783,13 @@
             function openRamenPanel() {
                 panel.classList.remove('hidden');
                 panel.classList.add('flex');
+                document.body.classList.add('panel-open');
                 document.getElementById('ramen-close-x').focus();
             }
             function closeRamenPanel() {
                 panel.classList.add('hidden');
                 panel.classList.remove('flex');
+                document.body.classList.remove('panel-open');
                 openBtn.focus();
             }
             openBtn.addEventListener('click', openRamenPanel);
