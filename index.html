@@ -79,6 +79,7 @@
                 <div class="font-bold text-xs sm:text-sm text-sky-300 tracking-wide">🏝️ 台灣空島 3D 寫實探索</div>
                 <span id="hud-clock" class="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-white/10 text-amber-300">16:40</span>
             </div>
+            <p class="text-[11px] leading-relaxed text-slate-300 mb-2.5">駕駛飛機探索六座台灣空島，餓了就降落拉麵島吃一番拉麵。點下方紅色按鈕開始。</p>
             <div class="flex flex-wrap gap-1.5 mb-2.5 text-[11px]">
                 <span id="hud-phase" class="px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/35 font-medium">🌇 黃昏</span>
                 <span id="hud-weather" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 font-medium">🌤️ 晴朗</span>
@@ -112,6 +113,11 @@
                 🚗 飛天車
             </button>
         </div>
+
+        <!-- 結合版入口：降落一番拉麵島 -->
+        <button id="btn-ramen-island" class="w-full py-2.5 px-3 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 shadow-lg shadow-red-500/30 transition-all cursor-pointer" aria-haspopup="dialog">
+            🍜 降落一番拉麵島
+        </button>
     </div>
 
     <!-- 右上角 HUD：時間、天候與六大城市一鍵飛抵 -->
@@ -181,6 +187,79 @@
             <button id="close-btn" class="w-full py-2.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-sky-600/30 transition-all cursor-pointer">
                 繼續探索 (ESC)
             </button>
+        </div>
+    </div>
+
+    <!-- 結合版：一番拉麵島菜單面板 -->
+    <div id="ramen-panel" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="ramen-title">
+        <div class="glass-modal rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 text-slate-100 border-t-4 border-red-400">
+            <div class="flex items-start justify-between gap-3 border-b border-white/15 pb-3 mb-4">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-0.5">台灣空島 × 一番拉麵</div>
+                    <h2 id="ramen-title" class="text-2xl font-bold text-white">🍜 一番拉麵</h2>
+                    <p class="text-slate-300 text-xs mt-1">你降落拉麵島了。堅持每日熬煮，提供最豐富的肉品選擇。</p>
+                </div>
+                <button id="ramen-close-x" class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center text-sm font-bold cursor-pointer transition-colors" aria-label="關閉拉麵菜單">✕</button>
+            </div>
+            <div id="ramen-menu" class="flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-2xl px-3.5 py-3">
+                    <div class="min-w-0">
+                        <div class="font-bold text-sm text-white">招牌濃厚豚骨拉麵 (豬肉)</div>
+                        <div class="text-[11px] text-slate-400">經典濃郁湯頭，搭配軟嫩炙烤厚切豬叉燒。・預計製作 10 分鐘</div>
+                        <div class="text-red-300 font-bold text-sm mt-0.5">NT$220</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button class="ramen-qty-btn w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer" data-ramen-dec="tonkotsu" aria-label="減少招牌濃厚豚骨拉麵">−</button>
+                        <span id="ramen-qty-tonkotsu" class="w-6 text-center font-bold text-white">0</span>
+                        <button class="ramen-qty-btn w-8 h-8 rounded-full bg-red-500 hover:bg-red-400 text-white font-bold cursor-pointer" data-ramen-inc="tonkotsu" aria-label="增加招牌濃厚豚骨拉麵">＋</button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-2xl px-3.5 py-3">
+                    <div class="min-w-0">
+                        <div class="font-bold text-sm text-white">松露舒肥雞白湯拉麵 (雞肉)</div>
+                        <div class="text-[11px] text-slate-400">富含膠質的濃郁雞湯，搭配低溫舒肥超嫩雞胸肉。・預計製作 12 分鐘</div>
+                        <div class="text-red-300 font-bold text-sm mt-0.5">NT$240</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button class="ramen-qty-btn w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer" data-ramen-dec="chicken" aria-label="減少松露舒肥雞白湯拉麵">−</button>
+                        <span id="ramen-qty-chicken" class="w-6 text-center font-bold text-white">0</span>
+                        <button class="ramen-qty-btn w-8 h-8 rounded-full bg-red-500 hover:bg-red-400 text-white font-bold cursor-pointer" data-ramen-inc="chicken" aria-label="增加松露舒肥雞白湯拉麵">＋</button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-2xl px-3.5 py-3">
+                    <div class="min-w-0">
+                        <div class="font-bold text-sm text-white">炙燒雪花牛醬油拉麵 (牛肉)</div>
+                        <div class="text-[11px] text-slate-400">清甜秘製醬油底，鋪滿大火炙燒的香氣雪花牛。・預計製作 15 分鐘</div>
+                        <div class="text-red-300 font-bold text-sm mt-0.5">NT$260</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button class="ramen-qty-btn w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer" data-ramen-dec="beef" aria-label="減少炙燒雪花牛醬油拉麵">−</button>
+                        <span id="ramen-qty-beef" class="w-6 text-center font-bold text-white">0</span>
+                        <button class="ramen-qty-btn w-8 h-8 rounded-full bg-red-500 hover:bg-red-400 text-white font-bold cursor-pointer" data-ramen-inc="beef" aria-label="增加炙燒雪花牛醬油拉麵">＋</button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-2xl px-3.5 py-3">
+                    <div class="min-w-0">
+                        <div class="font-bold text-sm text-white">柚子鹽味清湯拉麵</div>
+                        <div class="text-[11px] text-slate-400">清爽無負擔，散發淡淡柚子香氣，素食者亦可食用。・預計製作 8 分鐘</div>
+                        <div class="text-red-300 font-bold text-sm mt-0.5">NT$200</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button class="ramen-qty-btn w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer" data-ramen-dec="yuzu" aria-label="減少柚子鹽味清湯拉麵">−</button>
+                        <span id="ramen-qty-yuzu" class="w-6 text-center font-bold text-white">0</span>
+                        <button class="ramen-qty-btn w-8 h-8 rounded-full bg-red-500 hover:bg-red-400 text-white font-bold cursor-pointer" data-ramen-inc="yuzu" aria-label="增加柚子鹽味清湯拉麵">＋</button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between border-t border-dashed border-white/20 pt-3 mt-1 text-sm">
+                    <span class="text-slate-300">共 <strong id="ramen-count" class="text-white">0</strong> 碗</span>
+                    <span class="text-slate-300">總金額 <strong id="ramen-total" class="text-amber-300 text-base">NT$0</strong></span>
+                </div>
+                <p class="text-[11px] text-slate-400">選好碗數後，點下方按鈕前往一番拉麵預訂頁填寫資料。</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 mt-5">
+                <a href="https://xiaochiiiii123.github.io/OWO/checkout.html" target="_blank" rel="noopener" class="flex-1 text-center py-2.5 px-4 rounded-2xl bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 text-white font-bold text-sm shadow-lg shadow-red-500/30 transition-all">前往一番拉麵預訂</a>
+                <button id="ramen-close" class="flex-1 py-2.5 px-4 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition-all cursor-pointer">起飛回空島 (ESC)</button>
+            </div>
         </div>
     </div>
 
@@ -2493,6 +2572,61 @@
                 console.error('渲染迴圈啟動失敗:', err);
             }
         };
+    </script>
+    <script>
+        // 結合版：一番拉麵島入口與面板開關（不影響 3D 飛行邏輯）
+        (function () {
+            const panel = document.getElementById('ramen-panel');
+            const openBtn = document.getElementById('btn-ramen-island');
+            function openRamenPanel() {
+                panel.classList.remove('hidden');
+                panel.classList.add('flex');
+                document.getElementById('ramen-close-x').focus();
+            }
+            function closeRamenPanel() {
+                panel.classList.add('hidden');
+                panel.classList.remove('flex');
+                openBtn.focus();
+            }
+            openBtn.addEventListener('click', openRamenPanel);
+            document.getElementById('ramen-close').addEventListener('click', closeRamenPanel);
+            document.getElementById('ramen-close-x').addEventListener('click', closeRamenPanel);
+            panel.addEventListener('click', e => {
+                if (e.target === panel) closeRamenPanel();
+            });
+            window.addEventListener('keydown', e => {
+                if (e.code === 'Escape' && !panel.classList.contains('hidden')) closeRamenPanel();
+            });
+
+            // 結合版：選餐碗數與即時總金額（價格沿用一番拉麵 OWO 菜單）
+            const ramenPrices = { tonkotsu: 220, chicken: 240, beef: 260, yuzu: 200 };
+            const ramenQty = { tonkotsu: 0, chicken: 0, beef: 0, yuzu: 0 };
+            function renderRamenTotal() {
+                let count = 0;
+                let total = 0;
+                Object.keys(ramenPrices).forEach(id => {
+                    count += ramenQty[id];
+                    total += ramenQty[id] * ramenPrices[id];
+                    document.getElementById('ramen-qty-' + id).textContent = ramenQty[id];
+                });
+                document.getElementById('ramen-count').textContent = count;
+                document.getElementById('ramen-total').textContent = 'NT$' + total;
+            }
+            document.querySelectorAll('[data-ramen-inc]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    ramenQty[btn.dataset.ramenInc] += 1;
+                    renderRamenTotal();
+                });
+            });
+            document.querySelectorAll('[data-ramen-dec]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.ramenDec;
+                    ramenQty[id] = Math.max(0, ramenQty[id] - 1);
+                    renderRamenTotal();
+                });
+            });
+            renderRamenTotal();
+        })();
     </script>
 </body>
 </html>
