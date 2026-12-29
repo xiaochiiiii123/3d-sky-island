@@ -112,6 +112,11 @@
                 🚗 飛天車
             </button>
         </div>
+
+        <!-- 結合版入口：降落一番拉麵島 -->
+        <button id="btn-ramen-island" class="w-full py-2.5 px-3 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 shadow-lg shadow-red-500/30 transition-all cursor-pointer" aria-haspopup="dialog">
+            🍜 降落一番拉麵島
+        </button>
     </div>
 
     <!-- 右上角 HUD：時間、天候與六大城市一鍵飛抵 -->
@@ -181,6 +186,25 @@
             <button id="close-btn" class="w-full py-2.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-sky-600/30 transition-all cursor-pointer">
                 繼續探索 (ESC)
             </button>
+        </div>
+    </div>
+
+    <!-- 結合版：一番拉麵島菜單面板 -->
+    <div id="ramen-panel" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="ramen-title">
+        <div class="glass-modal rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 text-slate-100 border-t-4 border-red-400">
+            <div class="flex items-start justify-between gap-3 border-b border-white/15 pb-3 mb-4">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-0.5">台灣空島 × 一番拉麵</div>
+                    <h2 id="ramen-title" class="text-2xl font-bold text-white">🍜 一番拉麵</h2>
+                    <p class="text-slate-300 text-xs mt-1">你降落拉麵島了。堅持每日熬煮，提供最豐富的肉品選擇。</p>
+                </div>
+                <button id="ramen-close-x" class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center text-sm font-bold cursor-pointer transition-colors" aria-label="關閉拉麵菜單">✕</button>
+            </div>
+            <div id="ramen-menu"></div>
+            <div class="flex flex-col sm:flex-row gap-2 mt-5">
+                <a href="https://xiaochiiiii123.github.io/OWO/checkout.html" target="_blank" rel="noopener" class="flex-1 text-center py-2.5 px-4 rounded-2xl bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 text-white font-bold text-sm shadow-lg shadow-red-500/30 transition-all">前往一番拉麵預訂</a>
+                <button id="ramen-close" class="flex-1 py-2.5 px-4 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition-all cursor-pointer">起飛回空島 (ESC)</button>
+            </div>
         </div>
     </div>
 
@@ -2493,6 +2517,32 @@
                 console.error('渲染迴圈啟動失敗:', err);
             }
         };
+    </script>
+    <script>
+        // 結合版：一番拉麵島入口與面板開關（不影響 3D 飛行邏輯）
+        (function () {
+            const panel = document.getElementById('ramen-panel');
+            const openBtn = document.getElementById('btn-ramen-island');
+            function openRamenPanel() {
+                panel.classList.remove('hidden');
+                panel.classList.add('flex');
+                document.getElementById('ramen-close-x').focus();
+            }
+            function closeRamenPanel() {
+                panel.classList.add('hidden');
+                panel.classList.remove('flex');
+                openBtn.focus();
+            }
+            openBtn.addEventListener('click', openRamenPanel);
+            document.getElementById('ramen-close').addEventListener('click', closeRamenPanel);
+            document.getElementById('ramen-close-x').addEventListener('click', closeRamenPanel);
+            panel.addEventListener('click', e => {
+                if (e.target === panel) closeRamenPanel();
+            });
+            window.addEventListener('keydown', e => {
+                if (e.code === 'Escape' && !panel.classList.contains('hidden')) closeRamenPanel();
+            });
+        })();
     </script>
 </body>
 </html>
