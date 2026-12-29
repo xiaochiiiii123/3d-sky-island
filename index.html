@@ -68,7 +68,7 @@
             #left-hud {
                 top: 8px;
                 left: 8px;
-                width: calc(54vw - 12px);
+                width: calc(50vw - 12px);
                 max-width: none;
                 max-height: max(180px, calc(100dvh - 238px));
                 overflow-y: auto;
@@ -77,7 +77,7 @@
             #right-hud {
                 top: 8px;
                 right: 8px;
-                width: calc(46vw - 12px);
+                width: calc(50vw - 12px);
                 max-width: none;
                 max-height: max(180px, calc(100dvh - 238px));
                 overflow-y: auto;
@@ -107,6 +107,8 @@
             #controls-help {
                 display: none;
             }
+            .hud-toggle { font-size:11px; padding:7px 9px; }
+            #left-hud .font-bold { overflow-wrap:anywhere; }
         }
         /* 手機橫向矮螢幕：隱藏底部鍵盤說明，避免壓住拉麵按鈕；
            左右欄可捲動，確保按鈕完整可按。 */
@@ -124,6 +126,34 @@
                 bottom: 0;
             }
         }
+
+
+        /* 可收合 HUD：左右面板點標題列即可縮小成小標籤，3D 畫面立刻變大 */
+        .hud-toggle {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.28);
+            background: rgba(11,17,30,0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: #e0f2fe;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            white-space: nowrap;
+        }
+        .hud-toggle .hud-toggle-hint { color:#fcd34d; font-size:11px; }
+        .hud-body { display:flex; flex-direction:column; gap:8px; animation: hud-in .22s ease; }
+        @keyframes hud-in { from { opacity:0; transform:translateY(-6px);} to { opacity:1; transform:none;} }
+        #left-hud.hud-collapsed, #right-hud.hud-collapsed { width:auto; max-width:46vw; }
+        #left-hud.hud-collapsed .hud-body, #right-hud.hud-collapsed .hud-body { display:none; }
+        #left-hud, #right-hud { box-sizing:border-box; }
 
         /* 手機觸控飛行控制：預設隱藏，只在觸控裝置（pointer: coarse 且 hover: none）顯示。
            電腦不管視窗多窄都不顯示；手機直向與橫向都顯示，左右 HUD 已預留底部空間。 */
@@ -430,6 +460,8 @@
 <body>
     <!-- 左上角 HUD：標題、時間與天氣狀態、飛行數據、載具切換 -->
     <div id="left-hud" class="fixed top-3.5 left-3.5 z-10 flex flex-col gap-2 w-[236px] sm:w-[254px] max-w-[calc(100vw-28px)]">
+        <button type="button" id="left-hud-toggle" class="hud-toggle" aria-expanded="true" aria-controls="left-hud-body"><span>🏝️ 空島資訊</span><span class="hud-toggle-hint">⌃ 點一下收合</span></button>
+        <div id="left-hud-body" class="hud-body">
         <div class="glass-dark text-white p-3 rounded-2xl">
             <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2 mb-2">
                 <div class="font-bold text-xs sm:text-sm text-sky-300 tracking-wide">🏝️ 台灣空島 3D 寫實探索</div>
@@ -470,7 +502,8 @@
             </button>
         </div>
 
-        <!-- 結合版入口：降落一番拉麵島 -->
+        </div>
+        <!-- 結合版入口：降落一番拉麵島（收合左側面板時仍保留，隨時可按） -->
         <button id="btn-ramen-island" class="w-full py-2.5 px-3 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 shadow-lg shadow-red-500/30 transition-all cursor-pointer" aria-haspopup="dialog">
             🍜 降落一番拉麵島
         </button>
@@ -478,6 +511,8 @@
 
     <!-- 右上角 HUD：時間、天候與六大城市一鍵飛抵 -->
     <div id="right-hud" class="flex flex-col gap-2">
+        <button type="button" id="right-hud-toggle" class="hud-toggle" aria-expanded="true" aria-controls="right-hud-body"><span>🧭 功能選單</span><span class="hud-toggle-hint">⌃ 點一下收合</span></button>
+        <div id="right-hud-body" class="hud-body">
         <div class="glass-dark p-2.5 rounded-2xl w-full text-xs">
             <div class="text-[11px] font-bold text-amber-300 mb-1.5 px-0.5 flex items-center justify-between">
                 <span>🌦️ 晝夜與天象</span>
@@ -501,6 +536,7 @@
             </div>
             <div id="quick-nav-list" class="grid grid-cols-3 gap-1.5"></div>
         </div>
+        </div>
     </div>
 
     <!-- 底部中央：精簡操作說明列 -->
@@ -516,6 +552,37 @@
             </div>
         </div>
     </div>
+
+
+    <script>
+    // 左右 HUD 可收合：各自獨立切換；手機預設收合右側功能選單，左側資訊與拉麵按鈕保留。
+    (function () {
+        function setupHud(hudId, toggleId) {
+            var hud = document.getElementById(hudId);
+            var toggle = document.getElementById(toggleId);
+            if (!hud || !toggle) return;
+            var hint = toggle.querySelector('.hud-toggle-hint');
+            function render() {
+                var collapsed = hud.classList.contains('hud-collapsed');
+                toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                if (hint) hint.textContent = collapsed ? '⌄ 點一下展開' : '⌃ 點一下收合';
+            }
+            toggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                hud.classList.toggle('hud-collapsed');
+                render();
+            });
+            render();
+            return { hud: hud, render: render };
+        }
+        var left = setupHud('left-hud', 'left-hud-toggle');
+        var right = setupHud('right-hud', 'right-hud-toggle');
+        if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches && right) {
+            right.hud.classList.add('hud-collapsed');
+            right.render();
+        }
+    })();
+    </script>
 
     <!-- 手機觸控飛行控制（桌機不顯示；按住生效、放開停止） -->
     <div id="touch-controls" aria-label="手機觸控飛行控制">
