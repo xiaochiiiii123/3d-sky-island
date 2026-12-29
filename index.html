@@ -376,6 +376,20 @@
             line-height: 1.55;
         }
         #phone-order-status[hidden] { display: none; }
+        #phone-wallet { font-weight: 900; color: #fde68a; white-space: nowrap; }
+        #phone-balance-preview { font-size: 12px; color: #cbd5e1; margin-top: 6px; text-align: right; }
+        #phone-insufficient {
+            margin-top: 10px; border: 1px solid rgba(248,113,113,0.6);
+            background: rgba(220,38,38,0.14); border-radius: 16px; padding: 12px;
+            font-size: 13px; line-height: 1.55;
+        }
+        #phone-insufficient[hidden], #phone-cancel-order[hidden] { display: none; }
+        #phone-go-delivery, #phone-cancel-order {
+            width: 100%; padding: 11px; border: none; border-radius: 14px; margin-top: 8px;
+            font-weight: 800; font-size: 14px; color: #fff; cursor: pointer;
+            background: linear-gradient(90deg, #059669, #34d399);
+        }
+        #phone-cancel-order { background: rgba(255,255,255,0.14); font-size: 13px; }
         /* 外送任務：手機分頁與任務卡 */
         .phone-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
         .phone-tab {
@@ -775,6 +789,7 @@
                     <div>
                         <div class="font-black text-lg leading-tight">🍜 一番拉麵</div>
                         <div class="text-[11px] text-amber-100">拉麵島外帶訂購・模擬訂單</div>
+                        <div id="phone-wallet" aria-label="金幣錢包">🪙 <span id="wallet-balance">0</span></div>
                     </div>
                     <button id="phone-close" type="button" class="w-9 h-9 rounded-full bg-black/25 hover:bg-black/40 text-white font-bold cursor-pointer" aria-label="收起手機">⌄</button>
                 </div>
@@ -788,11 +803,18 @@
                 <div id="phone-menu"></div>
                 <div class="flex items-center justify-between border-t border-dashed border-white/25 pt-3 mt-1 text-sm">
                     <span class="text-slate-300">共 <strong id="phone-count" class="text-white">0</strong> 碗</span>
-                    <span class="text-slate-300">總金額 <strong id="phone-total" class="text-amber-300 text-base">NT$0</strong></span>
+                    <span class="text-slate-300">總金額 <strong id="phone-total" class="text-amber-300 text-base">🪙0</strong></span>
                 </div>
-                <p class="text-[11px] text-slate-400 mt-2 mb-3">模擬時間：製作 1 分鐘約等於遊戲裡 3 秒。送出後可收起手機繼續飛行，好了會通知你回拉麵島取餐。</p>
-                <button id="phone-submit" type="button" disabled>送出訂單</button>
+                <div id="phone-balance-preview">錢包 🪙0</div>
+                <p class="text-[11px] text-slate-400 mt-2 mb-3">先付款後取貨：送出訂單當下用金幣扣款（遊戲模擬金幣，不是真實付款）。製作 1 分鐘約等於遊戲裡 3 秒，好了會通知你回拉麵島取餐；取餐前取消可全額退款。</p>
+                <button id="phone-submit" type="button" disabled>送出並付款</button>
+                <div id="phone-insufficient" hidden>
+                    🪙 <strong>金幣不足，先去送外送賺錢吧！</strong><br>
+                    <span id="phone-insufficient-text"></span>
+                    <button id="phone-go-delivery" type="button">🛵 去接外送任務</button>
+                </div>
                 <div id="phone-order-status" hidden></div>
+                <button id="phone-cancel-order" type="button" hidden>取消訂單並全額退款</button>
                 <button id="phone-pickup" type="button" hidden>🍜 我到拉麵島了，取餐</button>
                 <a href="https://xiaochiiiii123.github.io/OWO/checkout.html" target="_blank" rel="noopener" class="block text-center text-[12px] text-sky-300 underline mt-4">前往一番拉麵正式預訂頁</a>
                 </section>
@@ -804,8 +826,8 @@
                     <div id="delivery-card" class="delivery-card">載入任務中…</div>
                     <button id="delivery-main-btn" type="button" class="delivery-btn">接受任務</button>
                     <button id="delivery-secondary-btn" type="button" class="delivery-btn secondary">換一單</button>
-                    <p class="text-[11px] text-slate-400 mt-3">玩法：接受任務 → 飛回拉麵島取餐 → 限時送到目的城市。送達越快星級越高；快速飛抵可以用，但送餐途中用了星級最高 1 星。金幣會存在這台裝置的瀏覽器裡。</p>
-                    <button id="delivery-reset-coins" type="button" class="block text-center text-[12px] text-slate-400 underline mt-3 mx-auto">重置金幣</button>
+                    <p class="text-[11px] text-slate-400 mt-3">玩法：接受任務 → 飛回拉麵島取餐 → 限時送到目的城市。送達越快星級越高；快速飛抵可以用，但送餐途中用了星級最高 1 星。賺到的金幣和自己訂餐共用同一個錢包，會存在這台裝置的瀏覽器裡。</p>
+                    <button id="delivery-reset-coins" type="button" class="block text-center text-[12px] text-slate-400 underline mt-3 mx-auto">重置錢包（回起始 🪙300）</button>
                 </section>
             </div>
         </div>
@@ -3524,6 +3546,56 @@
                 if (e.target === panel) closeRamenPanel();
             });
 
+            // WALLET-LOGIC-START
+            // 共用錢包：外送入帳、自己訂餐先付款扣款，同一份餘額。
+            const WalletLogic = (function () {
+                const STARTING_COINS = 300;
+                function initWallet(storedCoinsRaw, bonusRaw) {
+                    const bonusGranted = bonusRaw === '1';
+                    if (bonusGranted) {
+                        const bal = parseInt(storedCoinsRaw || '0', 10);
+                        return { balance: Number.isFinite(bal) && bal > 0 ? bal : 0, bonusGranted: true, grantedNow: false };
+                    }
+                    if (storedCoinsRaw === null || storedCoinsRaw === undefined) {
+                        // 全新玩家：發放起始金幣一次
+                        return { balance: STARTING_COINS, bonusGranted: true, grantedNow: true };
+                    }
+                    // 已玩過外送的舊玩家：保留既有餘額，不重複發放、不沒收
+                    const bal = parseInt(storedCoinsRaw, 10);
+                    return { balance: Number.isFinite(bal) && bal > 0 ? bal : 0, bonusGranted: true, grantedNow: false };
+                }
+                function canAfford(wallet, amount) {
+                    return amount > 0 && wallet.balance >= amount;
+                }
+                function charge(wallet, amount) {
+                    if (!canAfford(wallet, amount)) return false;
+                    wallet.balance -= amount;
+                    return true;
+                }
+                function earn(wallet, amount) {
+                    if (!(amount > 0)) return false;
+                    wallet.balance += amount;
+                    return true;
+                }
+                function refundOrder(wallet, order) {
+                    if (!order || !order.paid || order.refunded) return 0;
+                    if (order.status !== 'cooking' && order.status !== 'ready') return 0;
+                    order.refunded = true;
+                    order.status = 'cancelled';
+                    wallet.balance += order.paidAmount;
+                    return order.paidAmount;
+                }
+                function resetWallet(wallet, hasActivePaidOrder) {
+                    if (hasActivePaidOrder) return false;
+                    wallet.balance = STARTING_COINS;
+                    wallet.bonusGranted = true;
+                    return true;
+                }
+                return { STARTING_COINS, initWallet, canAfford, charge, earn, refundOrder, resetWallet };
+            })();
+            if (typeof window !== 'undefined') window.WalletLogic = WalletLogic;
+            // WALLET-LOGIC-END
+
             // RAMEN-ORDER-LOGIC-START
             const RamenOrderLogic = (function () {
                 function calcTotals(qty, menu) {
@@ -3552,6 +3624,9 @@
                             .map(i => ({ id: i.id, name: i.name, qty: qty[i.id], price: i.price })),
                         count,
                         total,
+                        paid: false,
+                        paidAmount: 0,
+                        refunded: false,
                         seconds,
                         readyAt: now + seconds * 1000
                     };
@@ -3662,6 +3737,59 @@
             let currentOrder = null;
             let doneMessageUntil = 0;
 
+            // 共用錢包（外送入帳＋自己訂餐扣款）；起始金幣只發放一次，
+            // 舊玩家已有 skyRamenCoins 就保留原餘額不重複發放。
+            const wallet = (function () {
+                let coinsRaw = null, bonusRaw = null;
+                try {
+                    coinsRaw = localStorage.getItem('skyRamenCoins');
+                    bonusRaw = localStorage.getItem('skyRamenWelcomeBonus');
+                } catch (e) {}
+                return WalletLogic.initWallet(coinsRaw, bonusRaw);
+            })();
+            function saveWallet() {
+                document.getElementById('wallet-balance').textContent = wallet.balance;
+                document.getElementById('delivery-coins').textContent = wallet.balance;
+                try {
+                    localStorage.setItem('skyRamenCoins', String(wallet.balance));
+                    localStorage.setItem('skyRamenWelcomeBonus', wallet.bonusGranted ? '1' : '0');
+                } catch (e) {}
+            }
+            function persistOrder() {
+                try {
+                    if (currentOrder && currentOrder.status !== 'done' && currentOrder.status !== 'cancelled') {
+                        localStorage.setItem('skyRamenPaidOrder', JSON.stringify(currentOrder));
+                    } else {
+                        localStorage.removeItem('skyRamenPaidOrder');
+                    }
+                } catch (e) {}
+            }
+            // 重新整理保護：還原進行中的已付款訂單，錢不會憑空消失；
+            // 資料損壞但有已付金額時直接退款一次並清除。
+            (function restorePaidOrder() {
+                let raw = null;
+                try { raw = localStorage.getItem('skyRamenPaidOrder'); } catch (e) {}
+                if (!raw) return;
+                let order = null;
+                try { order = JSON.parse(raw); } catch (e) {}
+                const valid = order && order.paid && !order.refunded &&
+                    (order.status === 'cooking' || order.status === 'ready') &&
+                    Array.isArray(order.items) && order.items.length > 0 &&
+                    order.paidAmount > 0 && order.readyAt > 0;
+                if (!valid) {
+                    if (order && order.paid && !order.refunded && order.paidAmount > 0 &&
+                        order.status !== 'done') {
+                        order.status = 'cooking';
+                        WalletLogic.refundOrder(wallet, order);
+                    }
+                    try { localStorage.removeItem('skyRamenPaidOrder'); } catch (e) {}
+                    return;
+                }
+                currentOrder = order;
+                order.items.forEach(i => { if (i.id in ramenQty) ramenQty[i.id] = i.qty; });
+                RamenOrderLogic.tick(currentOrder, Date.now());
+            })();
+
             const phoneUi = document.getElementById('phone-ui');
             const phoneFab = document.getElementById('phone-fab');
             const phoneBadge = document.getElementById('phone-badge');
@@ -3669,6 +3797,8 @@
             const phoneSubmit = document.getElementById('phone-submit');
             const phoneStatus = document.getElementById('phone-order-status');
             const phonePickup = document.getElementById('phone-pickup');
+            const phoneCancelOrder = document.getElementById('phone-cancel-order');
+            const phoneInsufficient = document.getElementById('phone-insufficient');
             const pickupBar = document.getElementById('pickup-bar');
             const pickupText = document.getElementById('pickup-text');
             const pickupBtn = document.getElementById('pickup-btn');
@@ -3690,7 +3820,7 @@
                     '<div class="min-w-0">' +
                         '<div class="font-bold text-sm text-white">' + item.name + '</div>' +
                         '<div class="text-[11px] text-slate-400">製作約 ' + item.minutes + ' 分鐘</div>' +
-                        '<div class="text-red-300 font-bold text-sm">NT$' + item.price + '</div>' +
+                        '<div class="text-red-300 font-bold text-sm">🪙' + item.price + ' 金幣</div>' +
                     '</div>' +
                     '<div class="flex items-center gap-2 shrink-0">' +
                         '<button type="button" class="phone-qty-btn" data-phone-dec="' + item.id + '" aria-label="減少' + item.name + '">−</button>' +
@@ -3709,10 +3839,25 @@
                 document.getElementById('ramen-count').textContent = count;
                 document.getElementById('ramen-total').textContent = 'NT$' + total;
                 document.getElementById('phone-count').textContent = count;
-                document.getElementById('phone-total').textContent = 'NT$' + total;
+                document.getElementById('phone-total').textContent = '🪙' + total;
                 const ordering = !!currentOrder && currentOrder.status !== 'done';
-                phoneSubmit.disabled = count === 0 || ordering;
-                phoneSubmit.textContent = ordering ? '訂單進行中…' : '送出訂單';
+                const affordable = total === 0 || WalletLogic.canAfford(wallet, total);
+                document.getElementById('phone-balance-preview').textContent = ordering
+                    ? '錢包 🪙' + wallet.balance + '（訂單已付款 🪙' + currentOrder.paidAmount + '）'
+                    : (total === 0
+                        ? '錢包 🪙' + wallet.balance
+                        : (affordable
+                            ? '錢包 🪙' + wallet.balance + ' → 扣款後 🪙' + (wallet.balance - total)
+                            : '錢包 🪙' + wallet.balance + '，還差 🪙' + (total - wallet.balance)));
+                phoneInsufficient.hidden = ordering || total === 0 || affordable;
+                if (!phoneInsufficient.hidden) {
+                    document.getElementById('phone-insufficient-text').textContent =
+                        '這單要 🪙' + total + '，你目前有 🪙' + wallet.balance +
+                        '，還差 🪙' + (total - wallet.balance) + '。送一單外送大約賺 🪙80–150。';
+                }
+                phoneSubmit.disabled = count === 0 || ordering || !affordable;
+                phoneSubmit.textContent = ordering ? '訂單進行中（已付款）…'
+                    : (count === 0 ? '送出並付款' : '送出並付款 🪙' + total);
                 document.querySelectorAll('[data-phone-inc],[data-phone-dec],[data-ramen-inc],[data-ramen-dec]')
                     .forEach(btn => { btn.disabled = ordering; });
             }
@@ -3773,6 +3918,7 @@
                         phoneStatus.innerHTML = '✅ <strong>取餐完成</strong><br>享用愉快！想再吃一碗，重新選餐就可以再訂。';
                     }
                     phonePickup.hidden = true;
+                    phoneCancelOrder.hidden = true;
                     pickupBar.hidden = true;
                     updatePhoneBadge();
                     return;
@@ -3782,15 +3928,17 @@
                 phoneStatus.hidden = false;
                 if (currentOrder.status === 'cooking') {
                     phoneStatus.innerHTML = '👨‍🍳 <strong>製作中</strong>（模擬時間）<br>' + itemText +
-                        '<br>總金額 NT$' + currentOrder.total + '・還需約 <strong>' + remain + ' 秒</strong>' +
+                        '<br>已付款 🪙' + currentOrder.paidAmount + '・還需約 <strong>' + remain + ' 秒</strong>' +
                         '<br><span class="text-slate-300">可以先收起手機去飛，好了會通知你。</span>';
                     updatePhoneBadge();
                 } else if (currentOrder.status === 'ready') {
                     phoneStatus.innerHTML = '🔔 <strong>餐點好了！</strong><br>' + itemText +
-                        '<br>總金額 NT$' + currentOrder.total +
+                        '<br>已付款 🪙' + currentOrder.paidAmount +
                         (near ? '<br>你已在拉麵島附近，可以取餐了。' : '<br>請飛回拉麵島取餐（快速飛抵也有拉麵島）。');
                     updatePhoneBadge();
                 }
+                phoneCancelOrder.hidden = false;
+                phoneCancelOrder.textContent = '取消訂單並全額退款 🪙' + currentOrder.paidAmount;
                 const canPick = RamenOrderLogic.canPickup(currentOrder, pos, islandRef(), now);
                 phonePickup.hidden = currentOrder.status !== 'ready';
                 phonePickup.disabled = !canPick;
@@ -3809,15 +3957,37 @@
             }
 
             phoneSubmit.addEventListener('click', () => {
+                if (currentOrder && currentOrder.status !== 'done') return; // 防連點重複扣款
                 const order = RamenOrderLogic.createOrder(ramenQty, RAMEN_MENU, Date.now());
                 if (!order) {
                     showToast('先選一碗拉麵再送出訂單喔 🍜');
                     return;
                 }
+                if (!WalletLogic.charge(wallet, order.total)) {
+                    renderSelection();
+                    showToast('🪙 金幣不足，先去送外送賺錢吧！', 5200);
+                    return;
+                }
+                order.paid = true;
+                order.paidAmount = order.total;
                 currentOrder = order;
+                saveWallet();
+                persistOrder();
                 renderSelection();
                 renderOrder();
-                showToast('🧾 訂單送出！製作約 ' + order.seconds + ' 秒（模擬時間），好了通知你回拉麵島取餐');
+                showToast('🧾 已付款 🪙' + order.paidAmount + '，製作約 ' + order.seconds + ' 秒（模擬時間），好了通知你回拉麵島取餐', 5200);
+            });
+            document.getElementById('phone-go-delivery').addEventListener('click', () => switchPhoneTab('delivery'));
+            phoneCancelOrder.addEventListener('click', () => {
+                const refunded = WalletLogic.refundOrder(wallet, currentOrder);
+                if (!refunded) return; // 已取餐/已退款不重複退
+                currentOrder = null;
+                Object.keys(ramenQty).forEach(id => { ramenQty[id] = 0; });
+                saveWallet();
+                persistOrder();
+                renderSelection();
+                renderOrder();
+                showToast('↩️ 訂單已取消，全額退款 🪙' + refunded + '，目前錢包 🪙' + wallet.balance, 5200);
             });
 
             function doPickup() {
@@ -3830,13 +4000,14 @@
                     }
                     return;
                 }
-                const total = currentOrder.total;
+                const total = currentOrder.paidAmount;
                 currentOrder = null;
+                persistOrder();
                 Object.keys(ramenQty).forEach(id => { ramenQty[id] = 0; });
                 doneMessageUntil = Date.now() + 30000;
                 renderSelection();
                 renderOrder();
-                showToast('✅ 取餐完成（NT$' + total + '），享用愉快！', 5200);
+                showToast('✅ 取餐完成（已付款 🪙' + total + '），享用愉快！', 5200);
             }
             pickupBtn.addEventListener('click', doPickup);
             phonePickup.addEventListener('click', doPickup);
@@ -3868,14 +4039,9 @@
             const deliveryBannerText = document.getElementById('delivery-banner-text');
             const deliveryAction = document.getElementById('delivery-action');
             let deliveryMission = null;
-            let deliveryCoins = 0;
-            try { deliveryCoins = parseInt(localStorage.getItem('skyRamenCoins') || '0', 10) || 0; } catch (e) { deliveryCoins = 0; }
             let lastMarkerKey = '';
 
-            function saveCoins() {
-                document.getElementById('delivery-coins').textContent = deliveryCoins;
-                try { localStorage.setItem('skyRamenCoins', String(deliveryCoins)); } catch (e) {}
-            }
+            function saveCoins() { saveWallet(); }
             function updatePhoneBadge() {
                 if (currentOrder && currentOrder.status === 'ready') {
                     phoneBadge.hidden = false; phoneBadge.textContent = '!';
@@ -3969,7 +4135,7 @@
                     deliveryAction.textContent = m.phase === 'toPickup' ? '🍜 取餐' : '✅ 送達';
                 } else if (m.phase === 'done') {
                     deliveryCard.innerHTML = '🎉 <strong>送達成功！</strong> ' + '⭐'.repeat(m.stars) + '<br>' + orderLine +
-                        '<br>獲得 🪙<strong>' + m.coinsEarned + '</strong>，目前共 🪙' + deliveryCoins;
+                        '<br>獲得 🪙<strong>' + m.coinsEarned + '</strong>，目前共 🪙' + wallet.balance;
                     deliveryMainBtn.textContent = '🛵 再接一單';
                     deliveryMainBtn.disabled = false;
                     deliverySecondaryBtn.hidden = true;
@@ -4000,7 +4166,8 @@
                     }
                 } else if (m.phase === 'delivering') {
                     if (DeliveryLogic.deliver(m, vehiclePos(), Date.now())) {
-                        deliveryCoins += m.coinsEarned;
+                        WalletLogic.earn(wallet, m.coinsEarned);
+                        saveWallet();
                         showToast('🎉 送達' + m.city.shortName + '！' + '⭐'.repeat(m.stars) + ' 獲得 🪙' + m.coinsEarned, 6000);
                         openPhone();
                         switchPhoneTab('delivery');
@@ -4026,9 +4193,15 @@
                 }
             });
             document.getElementById('delivery-reset-coins').addEventListener('click', () => {
-                deliveryCoins = 0;
-                saveCoins();
-                showToast('🪙 金幣已重置');
+                const hasActivePaidOrder = !!currentOrder && currentOrder.status !== 'done';
+                if (!WalletLogic.resetWallet(wallet, hasActivePaidOrder)) {
+                    showToast('🍜 有進行中的已付款訂單，先取消退款或取餐後才能重置錢包', 5200);
+                    return;
+                }
+                saveWallet();
+                renderSelection();
+                renderDelivery();
+                showToast('🪙 錢包已重置回起始 🪙' + WalletLogic.STARTING_COINS);
             });
             window.addEventListener('quick-travel', () => {
                 if (deliveryMission && deliveryMission.phase === 'delivering' && !deliveryMission.usedQuickTravel) {
@@ -4055,6 +4228,7 @@
                 const hudClock = document.getElementById('hud-clock');
                 if (hudClock) document.getElementById('phone-clock').textContent = hudClock.textContent;
                 if (currentOrder && RamenOrderLogic.tick(currentOrder, Date.now())) {
+                    persistOrder();
                     showToast('🔔 餐點好了，請回拉麵島取餐！', 6000);
                 }
                 if (deliveryMission && DeliveryLogic.tick(deliveryMission, Date.now())) {
@@ -4064,6 +4238,7 @@
                 renderDelivery();
             }, 300);
 
+            saveWallet();
             renderSelection();
             renderOrder();
         })();
