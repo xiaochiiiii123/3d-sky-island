@@ -211,6 +211,211 @@
                 grid-template-rows: repeat(3, 50px);
             }
         }
+        /* GTA 風格手機訂購：入口在右下角，手機版移到下方中央避開觸控飛行按鈕 */
+        #phone-fab {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            z-index: 35;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 12px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: linear-gradient(135deg, #111827, #374151);
+            color: #fff;
+            font-weight: 800;
+            font-size: 14px;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+            cursor: pointer;
+        }
+        #phone-badge {
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #phone-badge[hidden] { display: none; }
+        body.phone-open #touch-controls { display: none !important; }
+        #phone-ui {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            z-index: 45;
+            width: 308px;
+            max-width: calc(100vw - 24px);
+            height: min(600px, calc(100dvh - 36px));
+            transform: translateY(calc(100% + 40px));
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+        #phone-ui.open {
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        .phone-frame {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            border-radius: 38px;
+            border: 3px solid #1f2937;
+            background: #0b1220;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75), inset 0 0 0 2px rgba(255,255,255,0.08);
+            overflow: hidden;
+            color: #f8fafc;
+        }
+        .phone-statusbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 18px 4px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .phone-notch {
+            width: 92px;
+            height: 20px;
+            border-radius: 999px;
+            background: #000;
+            margin: 2px auto 0;
+        }
+        .phone-appbar {
+            padding: 10px 16px 12px;
+            background: linear-gradient(135deg, #b91c1c, #f59e0b);
+        }
+        .phone-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 14px 16px;
+            background: linear-gradient(180deg, #111c30, #0b1220);
+        }
+        .phone-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 18px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+        }
+        .phone-qty-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            border: none;
+            font-weight: 800;
+            cursor: pointer;
+            color: #fff;
+            background: rgba(255,255,255,0.16);
+        }
+        .phone-qty-btn.inc { background: #dc2626; }
+        .phone-qty-btn:disabled, #phone-submit:disabled, #phone-pickup:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        #phone-submit, #phone-pickup {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 16px;
+            font-weight: 800;
+            font-size: 15px;
+            color: #fff;
+            cursor: pointer;
+            background: linear-gradient(90deg, #dc2626, #f59e0b);
+        }
+        #phone-pickup { background: linear-gradient(90deg, #059669, #34d399); margin-top: 8px; }
+        #phone-order-status {
+            margin-top: 12px;
+            border: 1px dashed rgba(253, 230, 138, 0.55);
+            background: rgba(245, 158, 11, 0.12);
+            border-radius: 16px;
+            padding: 12px;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        #phone-order-status[hidden] { display: none; }
+        #order-toast {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            max-width: calc(100vw - 32px);
+            padding: 12px 18px;
+            border-radius: 999px;
+            background: rgba(11, 17, 30, 0.94);
+            border: 1px solid rgba(253, 230, 138, 0.6);
+            color: #fff7ed;
+            font-weight: 700;
+            font-size: 14px;
+            text-align: center;
+            box-shadow: 0 18px 44px rgba(0,0,0,0.55);
+        }
+        #order-toast[hidden] { display: none; }
+        #pickup-bar {
+            position: fixed;
+            left: 50%;
+            bottom: 76px;
+            transform: translateX(-50%);
+            z-index: 36;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: calc(100vw - 24px);
+            padding: 10px 12px 10px 18px;
+            border-radius: 999px;
+            background: rgba(11, 17, 30, 0.92);
+            border: 1px solid rgba(52, 211, 153, 0.65);
+            color: #ecfdf5;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: 0 18px 44px rgba(0,0,0,0.55);
+            white-space: nowrap;
+        }
+        #pickup-bar[hidden] { display: none; }
+        #pickup-btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #059669, #34d399);
+            color: #fff;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        #pickup-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        @media (pointer: coarse) and (hover: none) {
+            #phone-fab {
+                right: auto;
+                left: 50%;
+                transform: translateX(-50%);
+                bottom: calc(10px + env(safe-area-inset-bottom));
+                padding: 11px 14px;
+            }
+            #phone-ui {
+                right: 8px;
+                bottom: 8px;
+                width: min(324px, calc(100vw - 16px));
+                height: min(620px, calc(100dvh - 16px));
+            }
+            #pickup-bar {
+                bottom: calc(196px + env(safe-area-inset-bottom));
+                font-size: 13px;
+            }
+        }
+        @media (max-height: 500px) and (pointer: coarse) and (hover: none) {
+            #pickup-bar { bottom: calc(176px + env(safe-area-inset-bottom)); }
+        }
     </style>
     <script type="importmap">
     {
@@ -419,11 +624,58 @@
                     <span class="text-slate-300">共 <strong id="ramen-count" class="text-white">0</strong> 碗</span>
                     <span class="text-slate-300">總金額 <strong id="ramen-total" class="text-amber-300 text-base">NT$0</strong></span>
                 </div>
-                <p class="text-[11px] text-slate-400">選好碗數後，點下方按鈕前往一番拉麵預訂頁填寫資料。</p>
+                <p class="text-[11px] text-slate-400">選好碗數後，可以用手機模擬訂購、等通知回拉麵島取餐；或前往一番拉麵正式預訂頁填寫資料。</p>
             </div>
-            <div class="flex flex-col sm:flex-row gap-2 mt-5">
+            <div class="flex flex-col gap-2 mt-5">
+                <button id="ramen-phone-order" class="w-full text-center py-2.5 px-4 rounded-2xl bg-gradient-to-r from-slate-800 to-slate-600 hover:from-slate-700 hover:to-slate-500 text-white font-bold text-sm shadow-lg transition-all cursor-pointer">📱 用手機訂購（模擬取餐）</button>
+                <div class="flex flex-col sm:flex-row gap-2">
                 <a href="https://xiaochiiiii123.github.io/OWO/checkout.html" target="_blank" rel="noopener" class="flex-1 text-center py-2.5 px-4 rounded-2xl bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 text-white font-bold text-sm shadow-lg shadow-red-500/30 transition-all">前往一番拉麵預訂</a>
                 <button id="ramen-close" class="flex-1 py-2.5 px-4 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition-all cursor-pointer">起飛回空島 (ESC)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GTA 風格手機訂購入口與手機介面（模擬訂購，無真實後端、不收集個資） -->
+    <button id="phone-fab" type="button" aria-haspopup="dialog" aria-label="開啟手機訂購一番拉麵">
+        <span aria-hidden="true">📱</span><span>手機訂餐</span>
+        <span id="phone-badge" hidden>!</span>
+    </button>
+
+    <div id="order-toast" role="status" aria-live="polite" hidden></div>
+
+    <div id="pickup-bar" hidden>
+        <span id="pickup-text">餐點製作中</span>
+        <button id="pickup-btn" type="button" disabled>🍜 取餐</button>
+    </div>
+
+    <div id="phone-ui" role="dialog" aria-modal="false" aria-label="一番拉麵手機訂購" aria-hidden="true">
+        <div class="phone-frame">
+            <div class="phone-notch"></div>
+            <div class="phone-statusbar">
+                <span id="phone-clock">16:40</span>
+                <span aria-hidden="true">📶 5G&nbsp;&nbsp;🔋</span>
+            </div>
+            <div class="phone-appbar">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-black text-lg leading-tight">🍜 一番拉麵</div>
+                        <div class="text-[11px] text-amber-100">拉麵島外帶訂購・模擬訂單</div>
+                    </div>
+                    <button id="phone-close" type="button" class="w-9 h-9 rounded-full bg-black/25 hover:bg-black/40 text-white font-bold cursor-pointer" aria-label="收起手機">⌄</button>
+                </div>
+            </div>
+            <div class="phone-scroll">
+                <div id="phone-menu"></div>
+                <div class="flex items-center justify-between border-t border-dashed border-white/25 pt-3 mt-1 text-sm">
+                    <span class="text-slate-300">共 <strong id="phone-count" class="text-white">0</strong> 碗</span>
+                    <span class="text-slate-300">總金額 <strong id="phone-total" class="text-amber-300 text-base">NT$0</strong></span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-2 mb-3">模擬時間：製作 1 分鐘約等於遊戲裡 3 秒。送出後可收起手機繼續飛行，好了會通知你回拉麵島取餐。</p>
+                <button id="phone-submit" type="button" disabled>送出訂單</button>
+                <div id="phone-order-status" hidden></div>
+                <button id="phone-pickup" type="button" hidden>🍜 我到拉麵島了，取餐</button>
+                <a href="https://xiaochiiiii123.github.io/OWO/checkout.html" target="_blank" rel="noopener" class="block text-center text-[12px] text-sky-300 underline mt-4">前往一番拉麵正式預訂頁</a>
             </div>
         </div>
     </div>
@@ -3053,7 +3305,9 @@
         };
     </script>
     <script>
-        // 結合版：一番拉麵島入口與面板開關（不影響 3D 飛行邏輯）
+        // 結合版：一番拉麵島面板 + GTA 風格手機模擬訂購與取餐
+        // 菜單面板與手機共用同一份選餐狀態；面板保留前往 OWO 正式預訂連結，
+        // 手機訂購是遊戲內模擬流程（無真實後端、不收集個資）。
         (function () {
             const panel = document.getElementById('ramen-panel');
             const openBtn = document.getElementById('btn-ramen-island');
@@ -3079,38 +3333,281 @@
             panel.addEventListener('click', e => {
                 if (e.target === panel) closeRamenPanel();
             });
-            window.addEventListener('keydown', e => {
-                if (e.code === 'Escape' && !panel.classList.contains('hidden')) closeRamenPanel();
+
+            // RAMEN-ORDER-LOGIC-START
+            const RamenOrderLogic = (function () {
+                function calcTotals(qty, menu) {
+                    let count = 0;
+                    let total = 0;
+                    menu.forEach(item => {
+                        const n = Math.max(0, qty[item.id] || 0);
+                        count += n;
+                        total += n * item.price;
+                    });
+                    return { count, total };
+                }
+                function calcSeconds(qty, menu) {
+                    const { count } = calcTotals(qty, menu);
+                    if (count === 0) return 0;
+                    const maxMinutes = Math.max(...menu.filter(i => (qty[i.id] || 0) > 0).map(i => i.minutes));
+                    return Math.min(60, Math.max(20, maxMinutes * 3 + (count - 1) * 2));
+                }
+                function createOrder(qty, menu, now) {
+                    const { count, total } = calcTotals(qty, menu);
+                    if (count === 0) return null;
+                    const seconds = calcSeconds(qty, menu);
+                    return {
+                        status: 'cooking',
+                        items: menu.filter(i => (qty[i.id] || 0) > 0)
+                            .map(i => ({ id: i.id, name: i.name, qty: qty[i.id], price: i.price })),
+                        count,
+                        total,
+                        seconds,
+                        readyAt: now + seconds * 1000
+                    };
+                }
+                function remainingSeconds(order, now) {
+                    if (!order) return 0;
+                    return Math.max(0, Math.ceil((order.readyAt - now) / 1000));
+                }
+                function tick(order, now) {
+                    if (order && order.status === 'cooking' && now >= order.readyAt) {
+                        order.status = 'ready';
+                        return true;
+                    }
+                    return false;
+                }
+                function isNearIsland(pos, island) {
+                    if (!pos || !island) return false;
+                    return Math.hypot(pos.x - island.x, pos.z - island.z) <= 28 && pos.y <= 34;
+                }
+                function canPickup(order, pos, island, now) {
+                    tick(order, now);
+                    return !!order && order.status === 'ready' && isNearIsland(pos, island);
+                }
+                function completePickup(order, pos, island, now) {
+                    if (!canPickup(order, pos, island, now)) return false;
+                    order.status = 'done';
+                    return true;
+                }
+                return { calcTotals, calcSeconds, createOrder, remainingSeconds, tick, isNearIsland, canPickup, completePickup };
+            })();
+            if (typeof window !== 'undefined') window.RamenOrderLogic = RamenOrderLogic;
+            // RAMEN-ORDER-LOGIC-END
+
+            const RAMEN_MENU = [
+                { id: 'tonkotsu', name: '招牌濃厚豚骨拉麵', price: 220, minutes: 10 },
+                { id: 'chicken', name: '松露舒肥雞白湯拉麵', price: 240, minutes: 12 },
+                { id: 'beef', name: '炙燒雪花牛醬油拉麵', price: 260, minutes: 15 },
+                { id: 'yuzu', name: '柚子鹽味清湯拉麵', price: 200, minutes: 8 }
+            ];
+            const ramenQty = { tonkotsu: 0, chicken: 0, beef: 0, yuzu: 0 };
+            let currentOrder = null;
+            let doneMessageUntil = 0;
+
+            const phoneUi = document.getElementById('phone-ui');
+            const phoneFab = document.getElementById('phone-fab');
+            const phoneBadge = document.getElementById('phone-badge');
+            const phoneMenu = document.getElementById('phone-menu');
+            const phoneSubmit = document.getElementById('phone-submit');
+            const phoneStatus = document.getElementById('phone-order-status');
+            const phonePickup = document.getElementById('phone-pickup');
+            const pickupBar = document.getElementById('pickup-bar');
+            const pickupText = document.getElementById('pickup-text');
+            const pickupBtn = document.getElementById('pickup-btn');
+            const toast = document.getElementById('order-toast');
+            let toastTimer = null;
+
+            function showToast(message, ms) {
+                toast.textContent = message;
+                toast.hidden = false;
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => { toast.hidden = true; }, ms || 4200);
+            }
+
+            // 手機菜單（與面板共用 ramenQty）
+            RAMEN_MENU.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'phone-item';
+                row.innerHTML =
+                    '<div class="min-w-0">' +
+                        '<div class="font-bold text-sm text-white">' + item.name + '</div>' +
+                        '<div class="text-[11px] text-slate-400">製作約 ' + item.minutes + ' 分鐘</div>' +
+                        '<div class="text-red-300 font-bold text-sm">NT$' + item.price + '</div>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-2 shrink-0">' +
+                        '<button type="button" class="phone-qty-btn" data-phone-dec="' + item.id + '" aria-label="減少' + item.name + '">−</button>' +
+                        '<span id="phone-qty-' + item.id + '" class="w-6 text-center font-bold text-white">0</span>' +
+                        '<button type="button" class="phone-qty-btn inc" data-phone-inc="' + item.id + '" aria-label="增加' + item.name + '">＋</button>' +
+                    '</div>';
+                phoneMenu.appendChild(row);
             });
 
-            // 結合版：選餐碗數與即時總金額（價格沿用一番拉麵 OWO 菜單）
-            const ramenPrices = { tonkotsu: 220, chicken: 240, beef: 260, yuzu: 200 };
-            const ramenQty = { tonkotsu: 0, chicken: 0, beef: 0, yuzu: 0 };
-            function renderRamenTotal() {
-                let count = 0;
-                let total = 0;
-                Object.keys(ramenPrices).forEach(id => {
-                    count += ramenQty[id];
-                    total += ramenQty[id] * ramenPrices[id];
-                    document.getElementById('ramen-qty-' + id).textContent = ramenQty[id];
+            function renderSelection() {
+                const { count, total } = RamenOrderLogic.calcTotals(ramenQty, RAMEN_MENU);
+                RAMEN_MENU.forEach(item => {
+                    document.getElementById('ramen-qty-' + item.id).textContent = ramenQty[item.id];
+                    document.getElementById('phone-qty-' + item.id).textContent = ramenQty[item.id];
                 });
                 document.getElementById('ramen-count').textContent = count;
                 document.getElementById('ramen-total').textContent = 'NT$' + total;
+                document.getElementById('phone-count').textContent = count;
+                document.getElementById('phone-total').textContent = 'NT$' + total;
+                const ordering = !!currentOrder && currentOrder.status !== 'done';
+                phoneSubmit.disabled = count === 0 || ordering;
+                phoneSubmit.textContent = ordering ? '訂單進行中…' : '送出訂單';
+                document.querySelectorAll('[data-phone-inc],[data-phone-dec],[data-ramen-inc],[data-ramen-dec]')
+                    .forEach(btn => { btn.disabled = ordering; });
             }
-            document.querySelectorAll('[data-ramen-inc]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    ramenQty[btn.dataset.ramenInc] += 1;
-                    renderRamenTotal();
-                });
+
+            function changeQty(id, delta) {
+                if (currentOrder && currentOrder.status !== 'done') return;
+                ramenQty[id] = Math.max(0, ramenQty[id] + delta);
+                renderSelection();
+            }
+            document.querySelectorAll('[data-ramen-inc]').forEach(btn =>
+                btn.addEventListener('click', () => changeQty(btn.dataset.ramenInc, 1)));
+            document.querySelectorAll('[data-ramen-dec]').forEach(btn =>
+                btn.addEventListener('click', () => changeQty(btn.dataset.ramenDec, -1)));
+            document.querySelectorAll('[data-phone-inc]').forEach(btn =>
+                btn.addEventListener('click', () => changeQty(btn.dataset.phoneInc, 1)));
+            document.querySelectorAll('[data-phone-dec]').forEach(btn =>
+                btn.addEventListener('click', () => changeQty(btn.dataset.phoneDec, -1)));
+
+            function openPhone() {
+                phoneUi.classList.add('open');
+                phoneUi.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('phone-open');
+            }
+            function closePhone() {
+                phoneUi.classList.remove('open');
+                phoneUi.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('phone-open');
+            }
+            phoneFab.addEventListener('click', () => {
+                if (phoneUi.classList.contains('open')) closePhone();
+                else openPhone();
             });
-            document.querySelectorAll('[data-ramen-dec]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const id = btn.dataset.ramenDec;
-                    ramenQty[id] = Math.max(0, ramenQty[id] - 1);
-                    renderRamenTotal();
-                });
+            document.getElementById('phone-close').addEventListener('click', closePhone);
+            document.getElementById('ramen-phone-order').addEventListener('click', () => {
+                closeRamenPanel();
+                openPhone();
             });
-            renderRamenTotal();
+            window.addEventListener('keydown', e => {
+                if (e.code !== 'Escape') return;
+                if (phoneUi.classList.contains('open')) closePhone();
+                else if (!panel.classList.contains('hidden')) closeRamenPanel();
+            });
+
+            function vehiclePos() {
+                return window.skyRamen ? window.skyRamen.getVehiclePosition() : null;
+            }
+            function islandRef() {
+                return window.skyRamen ? window.skyRamen.island : { x: 64, z: -70 };
+            }
+
+            function renderOrder() {
+                const now = Date.now();
+                const pos = vehiclePos();
+                const near = RamenOrderLogic.isNearIsland(pos, islandRef());
+                if (!currentOrder) {
+                    phoneStatus.hidden = now >= doneMessageUntil;
+                    if (now < doneMessageUntil) {
+                        phoneStatus.innerHTML = '✅ <strong>取餐完成</strong><br>享用愉快！想再吃一碗，重新選餐就可以再訂。';
+                    }
+                    phonePickup.hidden = true;
+                    pickupBar.hidden = true;
+                    phoneBadge.hidden = true;
+                    return;
+                }
+                const remain = RamenOrderLogic.remainingSeconds(currentOrder, now);
+                const itemText = currentOrder.items.map(i => i.name + ' ×' + i.qty).join('、');
+                phoneStatus.hidden = false;
+                if (currentOrder.status === 'cooking') {
+                    phoneStatus.innerHTML = '👨‍🍳 <strong>製作中</strong>（模擬時間）<br>' + itemText +
+                        '<br>總金額 NT$' + currentOrder.total + '・還需約 <strong>' + remain + ' 秒</strong>' +
+                        '<br><span class="text-slate-300">可以先收起手機去飛，好了會通知你。</span>';
+                    phoneBadge.hidden = false;
+                    phoneBadge.textContent = '⏳';
+                } else if (currentOrder.status === 'ready') {
+                    phoneStatus.innerHTML = '🔔 <strong>餐點好了！</strong><br>' + itemText +
+                        '<br>總金額 NT$' + currentOrder.total +
+                        (near ? '<br>你已在拉麵島附近，可以取餐了。' : '<br>請飛回拉麵島取餐（快速飛抵也有拉麵島）。');
+                    phoneBadge.hidden = false;
+                    phoneBadge.textContent = '!';
+                }
+                const canPick = RamenOrderLogic.canPickup(currentOrder, pos, islandRef(), now);
+                phonePickup.hidden = currentOrder.status !== 'ready';
+                phonePickup.disabled = !canPick;
+                phonePickup.textContent = canPick ? '🍜 我到拉麵島了，取餐' : '🍜 先飛回拉麵島才能取餐';
+                if (near && currentOrder.status === 'cooking') {
+                    pickupBar.hidden = false;
+                    pickupText.textContent = '👨‍🍳 製作中，還需約 ' + remain + ' 秒';
+                    pickupBtn.disabled = true;
+                } else if (canPick) {
+                    pickupBar.hidden = false;
+                    pickupText.textContent = '🔔 餐點好了！';
+                    pickupBtn.disabled = false;
+                } else {
+                    pickupBar.hidden = true;
+                }
+            }
+
+            phoneSubmit.addEventListener('click', () => {
+                const order = RamenOrderLogic.createOrder(ramenQty, RAMEN_MENU, Date.now());
+                if (!order) {
+                    showToast('先選一碗拉麵再送出訂單喔 🍜');
+                    return;
+                }
+                currentOrder = order;
+                renderSelection();
+                renderOrder();
+                showToast('🧾 訂單送出！製作約 ' + order.seconds + ' 秒（模擬時間），好了通知你回拉麵島取餐');
+            });
+
+            function doPickup() {
+                if (!RamenOrderLogic.completePickup(currentOrder, vehiclePos(), islandRef(), Date.now())) {
+                    if (currentOrder && currentOrder.status === 'cooking') {
+                        showToast('👨‍🍳 還在製作中，還需約 ' +
+                            RamenOrderLogic.remainingSeconds(currentOrder, Date.now()) + ' 秒');
+                    } else {
+                        showToast('先飛回拉麵島才能取餐喔 🍜');
+                    }
+                    return;
+                }
+                const total = currentOrder.total;
+                currentOrder = null;
+                Object.keys(ramenQty).forEach(id => { ramenQty[id] = 0; });
+                doneMessageUntil = Date.now() + 30000;
+                renderSelection();
+                renderOrder();
+                showToast('✅ 取餐完成（NT$' + total + '），享用愉快！', 5200);
+            }
+            pickupBtn.addEventListener('click', doPickup);
+            phonePickup.addEventListener('click', doPickup);
+
+            window.addEventListener('ramen-island-arrive', () => {
+                if (!currentOrder) return;
+                if (currentOrder.status === 'ready') {
+                    showToast('🔔 餐點好了，按下方取餐按鈕就可以拿餐了');
+                } else if (currentOrder.status === 'cooking') {
+                    showToast('👨‍🍳 餐點還在製作中，還需約 ' +
+                        RamenOrderLogic.remainingSeconds(currentOrder, Date.now()) + ' 秒');
+                }
+                renderOrder();
+            });
+
+            setInterval(() => {
+                const hudClock = document.getElementById('hud-clock');
+                if (hudClock) document.getElementById('phone-clock').textContent = hudClock.textContent;
+                if (currentOrder && RamenOrderLogic.tick(currentOrder, Date.now())) {
+                    showToast('🔔 餐點好了，請回拉麵島取餐！', 6000);
+                }
+                renderOrder();
+            }, 300);
+
+            renderSelection();
+            renderOrder();
         })();
     </script>
 </body>
