@@ -1977,6 +1977,251 @@
             islandGroups.push(group);
         });
 
+        // ==========================================
+        // 6.5 一番拉麵島：拉麵店自己的浮島（東北空域，不與六城市重疊）
+        // ==========================================
+        const RAMEN_ISLAND = { x: 64, z: -70, radius: 17, spawnOffset: new THREE.Vector3(15, 15, 19) };
+        let ramenShopLight = null;
+
+        function createRamenSignTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 192;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(0, 0, 512, 192);
+            ctx.strokeStyle = '#fde68a';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(14, 14, 484, 164);
+            ctx.fillStyle = '#fff7ed';
+            ctx.font = '700 84px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('一番拉麵', 256, 82);
+            ctx.fillStyle = '#fde68a';
+            ctx.font = '700 30px Inter, sans-serif';
+            ctx.fillText('R A M E N   I S L A N D', 256, 150);
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        function createRamenLabelSprite() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 144;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'rgba(127, 29, 29, 0.88)';
+            ctx.beginPath();
+            ctx.roundRect(56, 18, 400, 108, 54);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(253, 230, 138, 0.95)';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+            ctx.fillStyle = '#fff7ed';
+            ctx.font = '700 62px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🍜 拉麵島', 256, 74);
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: tex, transparent: true, depthWrite: false
+            }));
+            sprite.scale.set(15, 4.2, 1);
+            sprite.position.set(0, 12.5, 0);
+            return sprite;
+        }
+
+        (function buildRamenIsland() {
+            const group = new THREE.Group();
+            group.position.set(RAMEN_ISLAND.x, 0, RAMEN_ISLAND.z);
+
+            const heightFn = (x, z) =>
+                gaussianBump(x, z, -10, -8, 5.5, 5.5, 1.7) +
+                gaussianBump(x, z, 11, -7, 4.5, 4.5, 1.25) +
+                gaussianBump(x, z, -12, 7, 4, 4, 0.8);
+            const colorFn = (x, z, y, rNorm, out) => {
+                out.copy(cGrassLow).lerp(cGrassMid, Math.min(1, y / 3.5) * 0.5 + 0.4);
+                if (y > 1.1) out.lerp(cHillHigh, Math.min(1, (y - 1.1) / 2.5));
+            };
+            const { topMesh, underMesh, getRadius } = createSeamlessIslandMeshes({
+                rx: 17, rz: 15, depth: 16, seed: 7.7, heightFn, colorFn
+            });
+            group.add(topMesh, underMesh);
+            terrainColliders.push({ x: RAMEN_ISLAND.x, z: RAMEN_ISLAND.z, depth: 16, getRadius, heightFn });
+
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3e5cf, roughness: 0.82 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4429, roughness: 0.85 });
+            const roofMat = new THREE.MeshStandardMaterial({ color: 0x7f2d24, roughness: 0.62 });
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.7 });
+            const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a8578, roughness: 0.95 });
+            const windowMat = new THREE.MeshStandardMaterial({
+                color: 0xffd9a0, emissive: 0xffa04d, emissiveIntensity: 0.25, roughness: 0.35
+            });
+            nightAccentMaterials.push(windowMat);
+            const lanternMat = new THREE.MeshStandardMaterial({
+                color: 0xff8a3d, emissive: 0xff7a1a, emissiveIntensity: 0.35, roughness: 0.5
+            });
+            nightAccentMaterials.push(lanternMat);
+
+            // 店前石台與步道
+            const platform = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.8, 0.4, 28), stoneMat);
+            platform.position.set(0, 0.2, 0.5);
+            platform.receiveShadow = true;
+            group.add(platform);
+            for (let i = 0; i < 4; i++) {
+                const step = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 1.5), stoneMat);
+                step.position.set(0, 0.1 + i * 0.02, 9.6 - i * 1.7);
+                step.receiveShadow = true;
+                group.add(step);
+            }
+
+            // 拉麵店本體：牆面、屋頂、屋脊
+            const shop = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.7, 5.6), wallMat);
+            shop.position.set(0, 2.25, -1.2);
+            group.add(addCollider(shop));
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(6.6, 2.4, 4), roofMat);
+            roof.rotation.y = Math.PI / 4;
+            roof.scale.set(1, 1, 0.72);
+            roof.position.set(0, 5.3, -1.2);
+            group.add(addCollider(roof));
+            const ridge = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.35, 0.7), woodMat);
+            ridge.position.set(0, 6.55, -1.2);
+            group.add(ridge);
+
+            // 招牌（前後雙面，夜晚發光）
+            const signTex = createRamenSignTexture();
+            const signMat = new THREE.MeshStandardMaterial({
+                map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.18, roughness: 0.5
+            });
+            nightAccentMaterials.push(signMat);
+            const signBoard = new THREE.Mesh(new THREE.BoxGeometry(7.4, 2.5, 0.28), woodMat);
+            signBoard.position.set(0, 4.55, 1.95);
+            group.add(signBoard);
+            [2.11, 1.79].forEach((z, i) => {
+                const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.1, 2.25), signMat);
+                sign.position.set(0, 4.55, z);
+                if (i === 1) sign.rotation.y = Math.PI;
+                group.add(sign);
+            });
+
+            // 暖簾、櫃檯與暖色窗
+            for (let i = 0; i < 4; i++) {
+                const noren = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.5, 0.08), redMat);
+                noren.position.set(-2.7 + i * 1.8, 2.75, 1.66);
+                group.add(noren);
+            }
+            const counter = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.05, 0.9), woodMat);
+            counter.position.set(0, 0.95, 2.05);
+            group.add(addCollider(counter));
+            [-3.4, 3.4].forEach(x => {
+                const win = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.6), windowMat);
+                win.position.set(x, 2.3, 1.62);
+                group.add(win);
+            });
+            // 吧台椅
+            for (let i = 0; i < 4; i++) {
+                const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.75, 12), redMat);
+                stool.position.set(-2.7 + i * 1.8, 0.78, 3.15);
+                group.add(stool);
+            }
+
+            // 燈籠柱與串燈
+            const lanternPositions = [];
+            [-5.6, 5.6].forEach(x => {
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 4.6, 8), woodMat);
+                pole.position.set(x, 2.3, 4.6);
+                group.add(pole);
+                const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), lanternMat);
+                lantern.scale.set(1, 1.25, 1);
+                lantern.position.set(x, 4.35, 4.6);
+                group.add(lantern);
+                lanternPositions.push(new THREE.Vector3(x, 4.6, 4.6));
+            });
+            for (let i = 1; i < 12; i++) {
+                const t = i / 12;
+                const pos = lanternPositions[0].clone().lerp(lanternPositions[1], t);
+                pos.y -= Math.sin(t * Math.PI) * 0.85;
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), lanternMat);
+                bulb.position.copy(pos);
+                group.add(bulb);
+            }
+
+            // 屋頂旁的巨型拉麵碗地標
+            const bowlGroup = new THREE.Group();
+            bowlGroup.position.set(6.4, 0.4, -3.4);
+            const bowl = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.85, 1.05, 1.25, 24, 1, true),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, side: THREE.DoubleSide })
+            );
+            bowl.position.y = 0.85;
+            const bowlStripe = new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.09, 8, 32), redMat);
+            bowlStripe.rotation.x = Math.PI / 2;
+            bowlStripe.position.y = 1.42;
+            const soup = new THREE.Mesh(
+                new THREE.CircleGeometry(1.68, 24),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.25 })
+            );
+            soup.rotation.x = -Math.PI / 2;
+            soup.position.y = 1.38;
+            const noodles = new THREE.Mesh(
+                new THREE.TorusGeometry(0.72, 0.2, 8, 24),
+                new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 })
+            );
+            noodles.rotation.x = Math.PI / 2;
+            noodles.position.set(-0.25, 1.5, 0.15);
+            const egg = new THREE.Mesh(
+                new THREE.SphereGeometry(0.42, 14, 10),
+                new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.4 })
+            );
+            egg.scale.set(1, 0.55, 1);
+            egg.position.set(0.75, 1.48, -0.45);
+            const yolk = new THREE.Mesh(
+                new THREE.SphereGeometry(0.2, 12, 8),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 })
+            );
+            yolk.scale.set(1, 0.5, 1);
+            yolk.position.set(0.75, 1.66, -0.45);
+            [-0.16, 0.16].forEach(off => {
+                const chopstick = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 3.4, 6), woodMat);
+                chopstick.position.set(0.55 + off, 2.35, -0.2);
+                chopstick.rotation.z = -0.62;
+                chopstick.rotation.x = 0.18;
+                bowlGroup.add(chopstick);
+            });
+            bowlGroup.add(bowl, bowlStripe, soup, noodles, egg, yolk);
+            group.add(bowlGroup);
+
+            // 櫻花與綠樹點綴
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4f3b2c, roughness: 0.9 });
+            const sakuraMat = new THREE.MeshStandardMaterial({ color: 0xf2a7bb, roughness: 0.85 });
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f5e36, roughness: 0.85 });
+            [[-8.5, 3.5, sakuraMat], [8.8, 4.2, sakuraMat], [-7.5, -6.5, leafMat], [9.5, -7.5, leafMat], [-11, -1, leafMat]].forEach(([x, z, mat]) => {
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.5, 7), trunkMat);
+                trunk.position.set(x, 0.95, z);
+                const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25, 0), mat);
+                crown.position.set(x, 2.45, z);
+                crown.castShadow = true;
+                group.add(trunk, crown);
+            });
+
+            // 暖色店光（夜晚由 updateEnvironment 加強）
+            ramenShopLight = new THREE.PointLight(0xffa04d, 14, 46, 1.6);
+            ramenShopLight.position.set(0, 6, 5);
+            group.add(ramenShopLight);
+
+            // 遠處可辨識標籤
+            group.add(createRamenLabelSprite());
+
+            group.traverse(child => {
+                if (child.isMesh) child.userData.ramenIsland = true;
+            });
+            scene.add(group);
+            islandGroups.push(group);
+        })();
+
         // 批次建立高效能 InstancedMesh 微縮樹林與路燈
         function buildInstancedDecorations() {
             const dummy = new THREE.Object3D();
@@ -2361,6 +2606,9 @@
             if (hits.length > 0) {
                 const city = hits[0].object.userData.city;
                 if (city) openInfoPanel(city);
+                else if (hits[0].object.userData.ramenIsland) {
+                    window.dispatchEvent(new CustomEvent('ramen-island-click'));
+                }
             }
         });
 
@@ -2402,6 +2650,34 @@
             });
             quickNavList.appendChild(btn);
         });
+
+        // 快速飛抵拉麵島，並提供給拉麵面板/手機訂購共用的飛行與位置介面
+        function flyToRamenIsland() {
+            vehicleRoot.position.set(
+                RAMEN_ISLAND.x + RAMEN_ISLAND.spawnOffset.x,
+                RAMEN_ISLAND.spawnOffset.y,
+                RAMEN_ISLAND.z + RAMEN_ISLAND.spawnOffset.z
+            );
+            yaw = Math.atan2(RAMEN_ISLAND.spawnOffset.x, RAMEN_ISLAND.spawnOffset.z);
+            camYawOffset = 0;
+            forwardSpeed = 0;
+            verticalSpeed = 0;
+            window.dispatchEvent(new CustomEvent('ramen-island-arrive'));
+        }
+        const ramenNavBtn = document.createElement('button');
+        ramenNavBtn.textContent = '🍜 拉麵島';
+        ramenNavBtn.className = 'py-1.5 px-1.5 rounded-lg bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 text-white text-[11px] font-bold transition-all cursor-pointer border border-red-300/40';
+        ramenNavBtn.addEventListener('click', flyToRamenIsland);
+        quickNavList.appendChild(ramenNavBtn);
+        window.skyRamen = {
+            island: RAMEN_ISLAND,
+            flyToRamenIsland,
+            getVehiclePosition: () => ({
+                x: vehicleRoot.position.x,
+                y: vehicleRoot.position.y,
+                z: vehicleRoot.position.z
+            })
+        };
 
         // ==========================================
         // 9. 24 小時晝夜循環與天氣控制
@@ -2542,6 +2818,7 @@
                 nightAccentMaterials[i].emissiveIntensity = cityGlow * 0.65;
             }
             streetLampBulbMat.emissiveIntensity = cityGlow * 1.85;
+            if (ramenShopLight) ramenShopLight.intensity = 14 + cityGlow * 42;
             vehicleHeadlight.intensity = 0.2 + cityGlow * 2.1;
 
             // 星空顯示與夜晚自動流星雨
@@ -2792,7 +3069,11 @@
                 document.body.classList.remove('panel-open');
                 openBtn.focus();
             }
-            openBtn.addEventListener('click', openRamenPanel);
+            openBtn.addEventListener('click', () => {
+                if (window.skyRamen) window.skyRamen.flyToRamenIsland();
+                openRamenPanel();
+            });
+            window.addEventListener('ramen-island-click', openRamenPanel);
             document.getElementById('ramen-close').addEventListener('click', closeRamenPanel);
             document.getElementById('ramen-close-x').addEventListener('click', closeRamenPanel);
             panel.addEventListener('click', e => {
